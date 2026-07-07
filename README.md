@@ -50,30 +50,28 @@ The 49 timesteps split into three experimental regimes around a single external 
 τ = 44–49  ┃  Recovery     ┃  Surviving actors adapt; new micro-structural patterns emerge
 ```
 
+> **Attribution caveat:** the dataset's time axis is anonymized with no published $\tau\to$calendar mapping. The ~July 2017 date is derived from third-party de-anonymization of the timeline, and that timing coincides with **Operation Bayonet**, the joint law-enforcement action that seized *both* AlphaBay and the Hansa market. "AlphaBay" specifically is therefore the widely-cited but **inferential** attribution — the project's structural and mechanistic findings below do not depend on which market it was.
+
 At $\tau = 43$, the count of labeled illicit nodes drops from 239 ($\tau=42$) to 24 — a **~90% collapse in a single step** — while the graph's macroscopic shape barely moves (mean degree 2.379 → 2.350; density stays flat around 0.00046). This is the project's central anomaly, and the bulk of the work below is spent adjudicating *why* every model — graph-based and tabular alike — fails at that step.
 
 ---
 
 ## 2. The τ=43 Shock: What It Is, and What It Isn't
 
-Rather than assume a mechanism, we ran explicit falsification diagnostics — covariate-drift metrics and label-separability permutation tests — and let the committed results decide between two competing hypotheses: a collapse of the **representation** (features/topology become indistinguishable) versus a collapse of the **label distribution** (the classifier is simply starved of positive examples).
+Rather than assume a mechanism, we ran explicit falsification diagnostics — covariate-drift metrics, label-separability permutation tests, and an illicit-conditional drift canary — and let the committed results adjudicate between **three** hypotheses: a collapse of the **representation** (features/topology become indistinguishable), a collapse of the **label distribution** (the classifier is starved of positive examples), and a **subpopulation composition shift** (the surviving illicit nodes are a differently-composed population, not merely a thinned one). The verdict is not a single cause: it is **two hypotheses holding at once, on different clouds, at different steps.**
 
-### Hypothesis A (rejected): Broadcast bias / representational collapse
+### H1 (falsified): Representational / broadcast-bias collapse
 
-**Broadcast bias** is a known GNN failure mode: when a minority-class node is surrounded by majority-class neighbors, one round of neighborhood aggregation pulls its embedding toward the majority, erasing the signal the classifier needs. If this were driving the τ=43 collapse, propagating features through the graph should make the two classes *less* separable than the raw features alone.
+**Broadcast bias** is a known GNN failure mode: when a minority-class node is surrounded by majority-class neighbors, one round of neighborhood aggregation pulls its embedding toward the majority, erasing the signal the classifier needs. If this were driving the τ=43 collapse, propagating features through the graph should make the two classes *less* separable than the raw features alone, and the whole-cloud feature distribution should show an anomalous shift at the shock.
 
-We tested this directly with a two-sample permutation test (10,000 permutations, 10 random seeds) between the illicit and licit feature clouds, on (a) raw node features and (b) features after one hop of symmetric graph propagation:
+We tested the first prediction directly with a two-sample permutation test (1,000 permutations per seed, 10 random seeds) between the illicit and licit feature clouds, on (a) raw node features and (b) features after one hop of symmetric graph propagation:
 
 | Representation at τ=43 | Separable seeds (of 10) | p-value range |
 |---|:---:|---|
 | Raw node features | 8 / 10 | 0.003 – 0.065 |
 | One-hop propagated features | **10 / 10** | 0.002 – 0.046 |
 
-Propagation does **not** degrade separability at τ=43 — it slightly improves it. **Broadcast bias is falsified at the tested depth.** The τ=43 model failure is not porely a loss of representational information; it is a **classifier-head failure driven by class imbalance** — with only 24 illicit nodes, threshold calibration and the decision boundary become unstable even though the features remain separable. (*Caveats, stated honestly*: only single-hop propagation was tested — deeper stacks could still smear representations, so this rules out broadcast bias at K=1, not at arbitrary depth; and both separability tests at τ=43 are flagged low-confidence in the source data because n=24.)
-
-### Hypothesis B (rejected): Anomalous geometric drift at τ=43
-
-We measured covariate drift between **consecutive** snapshots using MMD (full feature vector) and Wasserstein distance (3-component PCA projection, fixed scaler fit on training steps only):
+Propagated features remain separable across 10 of 10 seeds — propagation does **not** degrade separability at τ=43, it slightly improves it. We tested the second prediction by measuring whole-cloud covariate drift between **consecutive** snapshots (MMD on the full feature vector; Wasserstein on a fixed 3-component PCA projection):
 
 | Timestep (τ) | MMD (τ−1→τ) | Wasserstein (τ−1→τ) |
 |---|---|---|
@@ -82,11 +80,28 @@ We measured covariate drift between **consecutive** snapshots using MMD (full fe
 | **44** | **0.0406** | 1.41 |
 | 45 | 0.0150 | 2.51 |
 
-Read in isolation against τ=42 (a local *minimum*), τ=43 looks like a ~4× jump. Ranked against all 48 consecutive-step transitions in the series, it isn't anomalous at all: τ=43's MMD **ranks 16th of 48**, below ordinary pre-shock transitions (τ=7: 0.028, τ=41: 0.022, τ=25: 0.022); its Wasserstein distance **ranks 44th of 48** — among the smallest single-step shifts in the entire timeline. The one genuinely anomalous transition is **τ=43→44**, whose MMD (0.0406) is the series maximum. So the feature distribution is essentially undisturbed *at* the shock, and shifts most sharply *one step after* it — the network's transactional patterns only reorganize once the surviving actors adapt.
+τ=43's MMD ranks only **16th of 48** consecutive-step transitions — quiet, not anomalous. Both predicted signatures of representational collapse are absent: the information survives aggregation, and the whole-cloud distribution is undisturbed at the shock. **The failure is not in the encoder.** (*Caveat*: only single-hop propagation was tested — this rules out broadcast bias at K=1, not at arbitrary depth; both separability tests at τ=43 are flagged low-confidence because n=24.)
 
-### Verdict: Label-Prior Collapse
+### H2 (supported): Label-prevalence collapse
 
-Both falsification tests point the same way: the τ=43 catastrophe is a **Prior Probability Shift** — a change in the class prior $p(y)$ without a corresponding collapse in $p(x \mid y)$ or in the graph's geometry. The classifier head is starved of minority-class training signal, not fed a corrupted representation.
+The illicit node count falls from 239 (τ=42) to 24 (τ=43) in a single step — a **90% reduction**. The classifier head is operating on 24 positive examples, and threshold calibration / decision-boundary stability degrade sharply at that scale regardless of representation quality.
+
+The temporal signature in the drift table above corroborates this: the largest geometric shift in the entire 49-timestep series happens **one step later** — τ=43→44 carries the series-maximum MMD (0.0406) — not *at* the shock itself. Prices move after the prevalence event, not during it, which is the temporal fingerprint of a prior-shift event rather than a feature-space event.
+
+### H3 (partly supported): Subpopulation composition shift
+
+The illicit-*conditional* MMD (measured only over the illicit cloud, not the whole population) fires with **median Z = 6.17** and permutation **p ≈ 0** — a real, statistically significant shift confined to the illicit subpopulation, invisible to the whole-cloud metrics that falsified H1. PCA shows the illicit centroid drifting from **−2.69 to −0.59** with standard deviation compressed to **0.08** — the 24 τ=43 nodes form a single tight behavioural archetype, dissolved among licit neighbours in t-SNE.
+
+The composition shift is real. What we cannot resolve is whether it reflects **survivorship bias** (a differential-inclusion selection effect on which illicit behaviours get labeled) or **genuine concept drift** (the illicit behavioural distribution itself changing), because we only measured covariate shift $P(X)$, not $P(Y\mid X)$, and the persistent-homology arm that would distinguish them was never executed — N=24 is underpowered for that test. (Elliptic nodes are distinct per-timestep transactions with no cross-temporal edges, so nothing literally "survives" across steps in a structural sense — the τ=43 population is differently *composed*, not a thinned residue of τ=42's.)
+
+### Verdict: Two Orthogonal Events, Not One Cause
+
+The picture decomposes into two orthogonal events on different clouds:
+
+- **Event A (τ=42→43)** — an illicit-class prevalence collapse (H2) plus a real subpopulation shift (H3), both invisible in whole-cloud metrics because the 24 illicit nodes are under 0.5% of the population.
+- **Event B (τ=43→44)** — a network-wide majority reorganisation (the series-maximum MMD), invisible in illicit-only metrics because the same 24 illicit nodes persist unchanged into τ=44.
+
+Together they explain the collapse without invoking representational failure: the classifier head is starved of minority examples (H2) that are themselves behaviourally atypical (H3), while the majority network reorganizes on a separate, later timescale (Event B) that graph models mistake for part of the same shock.
 
 ---
 
@@ -326,8 +341,9 @@ Stated explicitly so the project's claims aren't over-read:
 |---|---|
 | **Walk-Forward (WF)** | At each test step τ, retrain from scratch on all prior steps and evaluate at τ. The primary, deployment-style evaluation protocol; Macro-F1 = mean of per-step illicit-F1. |
 | **PR-AUC** | Threshold-free average precision on the illicit class; primary metric for static comparisons. |
-| **Prior Probability Shift** | A change in the marginal class distribution $P(y)$ without a corresponding change in $P(x|y)$. What happens at τ=43, confirmed by falsifying both broadcast bias and drift-onset alternatives. |
-| **Broadcast Bias** | Neighborhood aggregation homogenizing minority-class embeddings toward the majority. Falsified at τ=43 (K=1 propagation improves separability, not degrades it). |
+| **Prior Probability Shift** | A change in the marginal class distribution $P(y)$. The dominant, measured driver of the τ=43 failure (H2 — supported): illicit prevalence drops 90% in one step. Co-occurs with a real, smaller subpopulation shift in $P(x\mid y{=}1)$ (H3), so this is not a *pure* prior shift with $P(x\mid y)$ held fixed. |
+| **Composition Shift** | The τ=43 labelled illicit population is a differently-composed set of nodes, not a thinned residue of τ=42's population — Elliptic has no cross-temporal node identity, so nothing literally "survives" across steps. Distinguishes H3 from "survivorship" in the literal, structural sense. |
+| **Broadcast Bias** | Neighborhood aggregation homogenizing minority-class embeddings toward the majority. Falsified at τ=43 (H1; K=1 propagation improves separability, not degrades it). |
 | **Graph Recovery Trap** | A graph model achieves near SOTA pre-shock performance while remaining structurally tethered to obsolete micro-motifs, causing it to underperform in the post-shock recovery regime relative to tabular models. |
 | **Temporal Decay** | Exponential sample re-weighting $w_t = \lambda^{\tau-t}$ applied during WF training to down-weight stale historical topology. |
 | **ε-Fallback** | When the threshold-calibration step has fewer than ε=10 illicit nodes, calibration falls back to a local-quantile estimator to avoid noise-driven miscalibration. |
