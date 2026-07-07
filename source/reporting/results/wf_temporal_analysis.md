@@ -4,7 +4,7 @@
 
 We analyze the Walk-Forward (WF) cross-validation results purely in terms of **Macro F1**. We segment the evaluation into three distinct temporal phases:
 1. **Pre-Shock ($\tau \le 42$)**: The stable darknet market era.
-2. **The Shock ($\tau = 43$)**: The AlphaBay shutdown event.
+2. **The Shock ($\tau = 43$)**: the dark-market shutdown event (widely attributed to AlphaBay).
 3. **Recovery ($\tau \ge 44$)**: The post-shutdown era where the graph topology drastically drifts.
 
 ### 1. The Transition from OOT to WF: The Graph Limit
@@ -46,7 +46,7 @@ By breaking down the Walk-Forward performance into discrete temporal phases, we 
 ### 3. Analytical Insights on Baselines
 
 #### The $\tau=43$ Collapse is Universal
-Every baseline model—whether graph-based or tabular—experiences a catastrophic failure at $\tau=43$. XGBoost and the vast majority of SGC configurations completely fail to identify any illicit transactions ($0.000$ Macro F1). This corroborates that the AlphaBay shutdown might be a **Prior Probability Shift** (extreme label deprivation) rather than purely a geometric or feature failure. The models simply do not have the statistical confidence to predict the minority class when its base rate collapses so abruptly. Only IPCA (`K=3, Dir=T, Topo=None`) maintains a negligible pulse ($0.075$).
+Every baseline model—whether graph-based or tabular—experiences a catastrophic failure at $\tau=43$. XGBoost and the vast majority of SGC configurations completely fail to identify any illicit transactions ($0.000$ Macro F1). This corroborates that the shutdown shock is consistent with a **Prior Probability Shift** (extreme label deprivation) rather than purely a geometric or feature failure. The models simply do not have the statistical confidence to predict the minority class when its base rate collapses so abruptly. Only IPCA (`K=3, Dir=T, Topo=None`) maintains a negligible pulse ($0.075$).
 
 #### The Graph Recovery Trap
 In the **Recovery** phase ($\tau \ge 44$), the discrepancy between Graph Models and Tabular Models explodes.

@@ -29,9 +29,22 @@ from sweep_parser import add_parsed_columns, select
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "results"
 SOURCE = ROOT / "source"
+TRUTH = ROOT / "truth"
 OUT_DIR = ROOT / "presentation"
 ASSETS = OUT_DIR / "assets"
 NOTEBOOK = OUT_DIR / "elliptic_bitcoin_math_presentation.ipynb"
+
+# Interactive HTML dashboards copied from truth/ into presentation/assets/.
+# Keys are used to look them up from build_notebook(); the "(1)" suffix on the
+# falsification dashboard's source filename is dropped for a clean asset path.
+DASHBOARDS = {
+    "network_structure": "elliptic_network_structure_dashboard.html",
+    "pca_tsne": "elliptic_pca_tsne_dashboard.html",
+    "homophily_temporal": "elliptic_homophily_temporal_dashboard.html",
+    "drift_topology": "elliptic_drift_topology_dashboard.html",
+    "diagnostic_falsification": "elliptic_diagnostic_falsification_dashboard(1).html",
+    "tau43_two_event": "elliptic_tau43_two_event_dashboard.html",
+}
 
 
 plt.rcParams.update(
@@ -172,6 +185,18 @@ def copy_existing_figures() -> dict[str, str]:
         dst = ASSETS / src.name
         shutil.copy2(src, dst)
         copied[src.stem] = f"assets/{src.name}"
+    return copied
+
+
+def copy_dashboards() -> dict[str, str]:
+    copied = {}
+    for key, src_name in DASHBOARDS.items():
+        src = TRUTH / src_name
+        if not src.exists():
+            continue
+        dst_name = f"dash_{key}.html"
+        shutil.copy2(src, ASSETS / dst_name)
+        copied[key] = f"assets/{dst_name}"
     return copied
 
 
@@ -644,6 +669,18 @@ def code_cell(code: str, slide_type: str = "fragment"):
     return cell
 
 
+def iframe_cell(asset_path: str, caption: str, height: int = 780):
+    body = (
+        f"**{caption}**\n\n"
+        f'<iframe src="{asset_path}" width="100%" height="{height}" '
+        'style="border:1px solid #ddd; border-radius:6px;" loading="lazy"></iframe>\n\n'
+        f"*Interactive dashboard — requires opening this notebook locally with the "
+        f"`presentation/` folder intact. If it does not render inline, open "
+        f"[`{asset_path}`]({asset_path}) directly.*"
+    )
+    return md_cell(body)
+
+
 def build_notebook(data: dict[str, pd.DataFrame], assets: dict[str, str], tables: dict[str, str]) -> None:
     nb = nbf.v4.new_notebook()
     nb["metadata"] = {
@@ -707,11 +744,15 @@ Generated from:
     if narrative:
         cells.append(md_cell(f"---\n{narrative}"))
     cells.append(md_cell(f"![Embeddings]({assets['embeddings']})"))
+    if "pca_tsne" in assets:
+        cells.append(iframe_cell(assets["pca_tsne"], "Interactive: PCA & t-SNE Embedding Explorer"))
 
     narrative = read_narrative("eda_pagerank_analysis.md")
     if narrative:
         cells.append(md_cell(f"---\n{narrative}"))
-    
+    if "network_structure" in assets:
+        cells.append(iframe_cell(assets["network_structure"], "Interactive: Network Structure — Degree & PageRank"))
+
     if "eda_panel_c_hairball" in assets:
         cells.append(md_cell(f"![PCA+TSNE+PageRank]({assets['eda_panel_c_hairball']})"))
 
@@ -719,6 +760,8 @@ Generated from:
     if narrative:
         cells.append(md_cell(f"---\n{narrative}"))
     cells.append(md_cell(f"![Homophily and degree]({assets['homophily_degree']})"))
+    if "homophily_temporal" in assets:
+        cells.append(iframe_cell(assets["homophily_temporal"], "Interactive: Homophily & Temporal Interaction"))
 
     narrative = read_narrative("diagnostic_falsification_report.md")
     if narrative:
@@ -726,6 +769,12 @@ Generated from:
     cells.append(md_cell(f"### Feature drift around the shock\n\n{tables['drift_table']}"))
     cells.append(md_cell(f"### Permutation separability tests\n\n{tables['sep_table']}"))
     cells.append(md_cell(f"![Drift and separability]({assets['drift_sep']})"))
+    if "drift_topology" in assets:
+        cells.append(iframe_cell(assets["drift_topology"], "Interactive: τ-Drift & Topology Dashboard"))
+    if "diagnostic_falsification" in assets:
+        cells.append(iframe_cell(assets["diagnostic_falsification"], "Interactive: Diagnostic & Falsification — the τ=43 Anomaly"))
+    if "tau43_two_event" in assets:
+        cells.append(iframe_cell(assets["tau43_two_event"], "Interactive: The τ=43 Anomaly — A Two-Event Story"))
 
     narrative = read_narrative("sgc_and_baseline_analysis.md")
     if narrative:
@@ -823,6 +872,7 @@ def main() -> None:
         "cost_vs_perf": plot_cost_vs_performance(data["sweep"]),
     }
     assets.update(copied)
+    assets.update(copy_dashboards())
     tables = build_summary_tables(data)
 
     build_notebook(data, assets, tables)
@@ -831,11 +881,13 @@ def main() -> None:
         "notebook": str(NOTEBOOK.relative_to(ROOT)),
         "assets_dir": str(ASSETS.relative_to(ROOT)),
         "asset_count": len(list(ASSETS.glob("*.png"))),
+        "dashboard_count": len(list(ASSETS.glob("dash_*.html"))),
         "sources": [
             "results/*.csv",
             "results/deep_res_mlp_results/**",
             "source/**",
             "source/reporting/results/*.md",
+            "truth/*.html",
         ],
     }
     (OUT_DIR / "presentation_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

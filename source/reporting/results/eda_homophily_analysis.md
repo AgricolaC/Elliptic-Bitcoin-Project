@@ -38,3 +38,15 @@ While illicit-illicit interactions average only ~20 per time step, they are high
 
 **Algorithmic Batching vs. Coordinated Events**: While tempting to label the massive spike at $\tau = 29$ as a dramatic "hack" or "ransomware payout," this likely misinterprets Bitcoin's UTXO mechanics. A single large entity (like a darknet market) performing routine wallet maintenance—consolidating thousands of tiny incoming payments into a cold wallet during low-fee periods—generates hundreds of illicit-illicit edges instantly. 
 
+### 4. The $\tau=43$ Shock: Individual Dissolution, Not Local Pockets
+
+The edge-type breakdown at the shock timestep itself is small enough to read directly:
+
+| Edge type at $\tau=43$ | Count |
+| --- | ---: |
+| Illicit–illicit | 9 |
+| Illicit–licit | 9 |
+| Illicit–unknown | 21 |
+
+Only **9 illicit–illicit edges** survive at $\tau=43$, out of 24 labelled illicit nodes. This directly contradicts any "local pockets" or "low-connectivity cluster" reading of the shock: the surviving illicit nodes do not huddle together into a detectable clique — they **dissolve individually into the licit and unknown mass**. This is structural corroboration for the subpopulation-composition-shift finding in `diagnostic_falsification_report.md` (the illicit-conditional MMD canary fires at $\tau=43$, and the 24 survivors form a tight PCA archetype that is nonetheless dispersed, not clustered, in the graph itself).
+

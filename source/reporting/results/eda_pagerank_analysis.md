@@ -4,6 +4,8 @@ While degree statistics capture immediate, local connections, they fail to measu
 
 Based on the statistical summary in `results/eda_pagerank_stats.csv`, we can analyze the centrality and influence of nodes belonging to `class 0` (Licit) and `class 1` (Illicit) within the transaction network using their PageRank scores.
 
+> **Scope caveat:** this analysis is *descriptive structure only*, pooled across all 49 timesteps. It is **not part of the $\tau=43$ falsification chain** (see `diagnostic_falsification_report.md`) and should not be over-read as a mechanism for the shock.
+
 ### 1. Distribution Overview
 
 | Metric | Class 0 (Licit) | Class 1 (Illicit) |

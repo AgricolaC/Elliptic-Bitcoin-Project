@@ -1,6 +1,6 @@
 ## Exponential Decay Temporal Analysis
 
-> **Why we did this**: Standard Walk-Forward (WF) models treat all prior timesteps as equally relevant or rely solely on the model architecture to forget obsolete information. By injecting **Exponential Decay ($\lambda$)** into the multi-scale graph features, we explicitly down-weight older topological signatures, providing a mechanism to handle the extreme concept drift seen post-AlphaBay shutdown ($\tau \ge 43$).
+> **Why we did this**: Standard Walk-Forward (WF) models treat all prior timesteps as equally relevant or rely solely on the model architecture to forget obsolete information. By injecting **Exponential Decay ($\lambda$)** into the multi-scale graph features, we explicitly down-weight older topological signatures, providing a mechanism to handle the extreme drift seen after the shutdown shock ($\tau \ge 43$).
 
 We evaluated Exponential Decay across three decay rates:
 - **$\lambda = 0.05$** (Slow decay: long-term memory)
@@ -31,11 +31,11 @@ Previously, our best graph model was the highly rigid `SGC + MLP + MP (K=2, Dir=
 | **SGC (K=3, Dir=T, Topo=None)** | $0.441$ | $0.477$ | $0.25$ |
 
 *   **Insight**: The `Dir=T` (Directed) and `Topo=late` configuration typically suffered from severe overfitting in standard WF due to the massive dimensionality and complexity of tracking exact directed paths post-message passing. 
-*   **The Decay Synergy**: When Exponential Decay ($\lambda=0.25$) is applied, it "softens" these complex directed embeddings. The medium decay rate provides balance—it remembers enough of the darknet market structures to detect stable fraud rings, but forgets fast enough to avoid catastrophic failure when AlphaBay shuts down. This synergy boosts its performance by nearly $+0.09$ Macro F1, pushing SGC over the $0.50$ barrier for the first time. 
+*   **The Decay Synergy**: When Exponential Decay ($\lambda=0.25$) is applied, it "softens" these complex directed embeddings. The medium decay rate provides balance—it remembers enough of the pre-shock darknet-market structures to detect stable fraud rings, but forgets fast enough to avoid catastrophic failure at the shutdown shock. This synergy boosts its performance by nearly $+0.09$ Macro F1, pushing SGC over the $0.50$ barrier for the first time. 
 
 ### 3. Timestep-by-Timestep Post-Shock Analysis
 
-To understand how the models survive and recover from the AlphaBay shock, the table below tracks the Walk-Forward Macro F1 score timestep by timestep starting at the shock ($\tau=43$):
+To understand how the models survive and recover from the shutdown shock, the table below tracks the Walk-Forward Macro F1 score timestep by timestep starting at the shock ($\tau=43$):
 
 | Timestep ($\tau$) | Era / Regime | WF Champion SGC | Decay Champion SGC | XGBoost WF | XGBoost + decay |
 | :---: | :--- | :---: | :---: | :---: | :---: |

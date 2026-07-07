@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elliptic τ-Drift & Topology Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+<style>
+:root{
+  --bg:#0f1420; --panel:#171d2b; --panel2:#1e2536; --line:#2a3346;
+  --txt:#e6ebf5; --muted:#93a0b8; --accent:#5b9dff; --mmd:#ff6b6b; --wass:#4dc4c0;
+  --illicit:#ff6b6b; --licit:#5b9dff; --pre:#1e2536; --shock:#4a2230; --rec:#243024;
+  --warn:#ffb454; --radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:18px;line-height:1.4}
+.wrap{max-width:1280px;margin:0 auto}
+header.top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+header.top h1{font-size:19px;font-weight:650}
+header.top .sub{color:var(--muted);font-size:13px;margin-top:3px;max-width:640px}
+.regime-key{display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center;flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.kpi .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi .v{font-size:24px;font-weight:700;margin-top:4px}
+.kpi .d{font-size:12px;color:var(--muted);margin-top:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px}
+.panel h3{font-size:14px;font-weight:600;margin-bottom:4px}
+.panel .note{font-size:12px;color:var(--muted);margin-bottom:12px}
+.controls{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.controls label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer}
+select,input[type=range]{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:13px}
+.chart-box{position:relative;height:320px}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.inspector{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
+.cell{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.cell .cl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.cell .cv{font-size:18px;font-weight:650;margin-top:3px}
+.cell .cv small{font-size:12px;color:var(--muted);font-weight:400}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.b-pre{background:#2a3346;color:#a9b6cc}.b-shock{background:#5a2536;color:#ff9db0}.b-rec{background:#2d3d2d;color:#a5d6a5}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{text-align:right;padding:8px 10px;border-bottom:2px solid var(--line);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;cursor:pointer;user-select:none;white-space:nowrap}
+thead th:first-child,tbody td:first-child{text-align:left}
+tbody td{padding:7px 10px;border-bottom:1px solid #222a3a;text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--panel2)}
+tbody tr.sel{background:#20304a}
+tbody tr.shock td{color:#ff9db0}
+.hl{color:var(--warn);font-weight:600}
+.tbl-wrap{max-height:360px;overflow-y:auto}
+.callout{background:var(--panel2);border-left:3px solid var(--warn);border-radius:6px;padding:12px 14px;font-size:13px;color:#d7deea;margin-top:4px}
+.callout b{color:var(--warn)}
+.foot{color:var(--muted);font-size:11.5px;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Elliptic Bitcoin — Drift &amp; Topology Explorer</h1>
+      <div class="sub">Per-timestep MMD &amp; Wasserstein covariate drift, aligned with snapshot topology. Drift at τ compares the feature distribution of snapshot τ against τ−1 (i.e. the τ−1→τ transition). Select any timestep to inspect it.</div>
+    </div>
+    <div class="regime-key">
+      <span><span class="dot" style="background:#3a465e"></span>Pre-shock (τ≤42)</span>
+      <span><span class="dot" style="background:#8a3350"></span>Shock (τ=43)</span>
+      <span><span class="dot" style="background:#4a7a4a"></span>Recovery (τ≥44)</span>
+    </div>
+  </header>
+
+  <div class="kpi-row" id="kpis"></div>
+
+  <div class="panel">
+    <h3>Covariate drift across time</h3>
+    <div class="note">MMD (kernel mean-embedding distance) and Wasserstein-on-PCA. Click a point or use the inspector below to select a timestep.</div>
+    <div class="controls">
+      <label><input type="checkbox" id="tgMmd" checked> MMD</label>
+      <label><input type="checkbox" id="tgWass" checked> Wasserstein (PCA)</label>
+      <label><input type="checkbox" id="tgMark" checked> τ=43 / τ=44 markers</label>
+    </div>
+    <div class="chart-box"><canvas id="driftChart"></canvas></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h3>Topology across time</h3>
+      <div class="note">Pick a metric to overlay against the regimes.</div>
+      <div class="controls">
+        <label>Metric:
+          <select id="topoMetric">
+            <option value="n_illicit">Illicit node count</option>
+            <option value="illicit_rate">Illicit rate (of labeled)</option>
+            <option value="n_nodes">Total nodes</option>
+            <option value="mean_degree">Mean degree</option>
+            <option value="density">Graph density</option>
+            <option value="n_labeled">Labeled nodes</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="topoLog"> log scale</label>
+      </div>
+      <div class="chart-box"><canvas id="topoChart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <h3>Timestep inspector</h3>
+      <div class="note">Selected: <b id="selRegime"></b></div>
+      <div class="controls">
+        <label>τ =
+          <select id="tauSelect"></select>
+        </label>
+        <input type="range" id="tauSlider" min="1" max="49" value="43" style="flex:1;min-width:120px">
+      </div>
+      <div class="inspector" id="inspector"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Drift ranking &amp; single-step illicit change</h3>
+    <div class="note">All 49 timesteps. Click a header to sort; click a row to select. MMD/Wass rank: 1 = largest drift (of 48 transitions).</div>
+    <div class="tbl-wrap">
+      <table id="dataTable">
+        <thead><tr>
+          <th data-k="tau">τ</th>
+          <th data-k="regime">Regime</th>
+          <th data-k="n_illicit">Illicit</th>
+          <th data-k="illicit_pct_change">Δillicit %</th>
+          <th data-k="illicit_rate">Illicit rate</th>
+          <th data-k="n_nodes">Nodes</th>
+          <th data-k="mean_degree">Mean deg</th>
+          <th data-k="mmd">MMD</th>
+          <th data-k="mmd_rank">MMD rk</th>
+          <th data-k="wasserstein">Wass</th>
+          <th data-k="wass_rank">Wass rk</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="callout" id="insight"></div>
+  </div>
+
+  <div class="foot">Self-contained · data embedded · drift at τ = distribution(τ) vs distribution(τ−1)</div>
+</div>
+
+<script>
+const PAYLOAD = {"records":[{"tau":1,"regime":"pre_shock","n_nodes":7880,"n_illicit":17,"n_licit":2130,"n_unknown":5733,"n_labeled":2147,"illicit_rate":0.00792,"mean_degree":2.3259,"density":0.000295,"mmd":null,"wasserstein":null,"mmd_rank":null,"wass_rank":null,"illicit_abs_change":null,"illicit_pct_change":null},{"tau":2,"regime":"pre_shock","n_nodes":4544,"n_illicit":18,"n_licit":1099,"n_unknown":3427,"n_labeled":1117,"illicit_rate":0.01611,"mean_degree":2.3068,"density":0.000508,"mmd":0.008215,"wasserstein":1.289601,"mmd_rank":28,"wass_rank":37,"illicit_abs_change":1,"illicit_pct_change":5.9},{"tau":3,"regime":"pre_shock","n_nodes":6621,"n_illicit":11,"n_licit":1268,"n_unknown":5342,"n_labeled":1279,"illicit_rate":0.0086,"mean_degree":2.512,"density":0.000379,"mmd":0.010477,"wasserstein":1.739261,"mmd_rank":21,"wass_rank":22,"illicit_abs_change":-7,"illicit_pct_change":-38.9},{"tau":4,"regime":"pre_shock","n_nodes":5693,"n_illicit":30,"n_licit":1410,"n_unknown":4253,"n_labeled":1440,"illicit_rate":0.02083,"mean_degree":2.8737,"density":0.000505,"mmd":0.01428,"wasserstein":1.762338,"mmd_rank":12,"wass_rank":20,"illicit_abs_change":19,"illicit_pct_change":172.7},{"tau":5,"regime":"pre_shock","n_nodes":6803,"n_illicit":8,"n_licit":1874,"n_unknown":4921,"n_labeled":1882,"illicit_rate":0.00425,"mean_degree":2.5351,"density":0.000373,"mmd":0.012187,"wasserstein":2.190223,"mmd_rank":17,"wass_rank":12,"illicit_abs_change":-22,"illicit_pct_change":-73.3},{"tau":6,"regime":"pre_shock","n_nodes":4328,"n_illicit":5,"n_licit":480,"n_unknown":3843,"n_labeled":485,"illicit_rate":0.01031,"mean_degree":2.4224,"density":0.00056,"mmd":0.017969,"wasserstein":2.6211,"mmd_rank":7,"wass_rank":3,"illicit_abs_change":-3,"illicit_pct_change":-37.5},{"tau":7,"regime":"pre_shock","n_nodes":6048,"n_illicit":102,"n_licit":1101,"n_unknown":4845,"n_labeled":1203,"illicit_rate":0.08479,"mean_degree":2.3985,"density":0.000397,"mmd":0.028322,"wasserstein":2.599348,"mmd_rank":3,"wass_rank":4,"illicit_abs_change":97,"illicit_pct_change":1940.0},{"tau":8,"regime":"pre_shock","n_nodes":4457,"n_illicit":67,"n_licit":1098,"n_unknown":3292,"n_labeled":1165,"illicit_rate":0.05751,"mean_degree":2.3271,"density":0.000522,"mmd":0.007164,"wasserstein":1.550146,"mmd_rank":32,"wass_rank":25,"illicit_abs_change":-35,"illicit_pct_change":-34.3},{"tau":9,"regime":"pre_shock","n_nodes":4996,"n_illicit":248,"n_licit":530,"n_unknown":4218,"n_labeled":778,"illicit_rate":0.31877,"mean_degree":2.3775,"density":0.000476,"mmd":0.015987,"wasserstein":0.804817,"mmd_rank":9,"wass_rank":48,"illicit_abs_change":181,"illicit_pct_change":270.1},{"tau":10,"regime":"pre_shock","n_nodes":6727,"n_illicit":18,"n_licit":954,"n_unknown":5755,"n_labeled":972,"illicit_rate":0.01852,"mean_degree":2.5533,"density":0.00038,"mmd":0.00912,"wasserstein":1.321594,"mmd_rank":25,"wass_rank":35,"illicit_abs_change":-230,"illicit_pct_change":-92.7},{"tau":11,"regime":"pre_shock","n_nodes":4296,"n_illicit":131,"n_licit":565,"n_unknown":3600,"n_labeled":696,"illicit_rate":0.18822,"mean_degree":2.1676,"density":0.000505,"mmd":0.007762,"wasserstein":1.221478,"mmd_rank":31,"wass_rank":38,"illicit_abs_change":113,"illicit_pct_change":627.8},{"tau":12,"regime":"pre_shock","n_nodes":2047,"n_illicit":16,"n_licit":490,"n_unknown":1541,"n_labeled":506,"illicit_rate":0.03162,"mean_degree":2.1622,"density":0.001057,"mmd":0.015969,"wasserstein":2.085244,"mmd_rank":10,"wass_rank":14,"illicit_abs_change":-115,"illicit_pct_change":-87.8},{"tau":13,"regime":"pre_shock","n_nodes":4528,"n_illicit":291,"n_licit":518,"n_unknown":3719,"n_labeled":809,"illicit_rate":0.3597,"mean_degree":2.1321,"density":0.000471,"mmd":0.012932,"wasserstein":1.844107,"mmd_rank":15,"wass_rank":18,"illicit_abs_change":275,"illicit_pct_change":1718.8},{"tau":14,"regime":"pre_shock","n_nodes":2022,"n_illicit":43,"n_licit":374,"n_unknown":1605,"n_labeled":417,"illicit_rate":0.10312,"mean_degree":2.0554,"density":0.001017,"mmd":0.007846,"wasserstein":1.383743,"mmd_rank":30,"wass_rank":33,"illicit_abs_change":-248,"illicit_pct_change":-85.2},{"tau":15,"regime":"pre_shock","n_nodes":3639,"n_illicit":147,"n_licit":471,"n_unknown":3021,"n_labeled":618,"illicit_rate":0.23786,"mean_degree":2.1011,"density":0.000578,"mmd":0.008449,"wasserstein":1.741589,"mmd_rank":27,"wass_rank":21,"illicit_abs_change":104,"illicit_pct_change":241.9},{"tau":16,"regime":"pre_shock","n_nodes":2975,"n_illicit":128,"n_licit":402,"n_unknown":2445,"n_labeled":530,"illicit_rate":0.24151,"mean_degree":2.0975,"density":0.000705,"mmd":0.001042,"wasserstein":1.041171,"mmd_rank":47,"wass_rank":45,"illicit_abs_change":-19,"illicit_pct_change":-12.9},{"tau":17,"regime":"pre_shock","n_nodes":3385,"n_illicit":99,"n_licit":712,"n_unknown":2574,"n_labeled":811,"illicit_rate":0.12207,"mean_degree":2.1566,"density":0.000637,"mmd":0.017834,"wasserstein":1.405668,"mmd_rank":8,"wass_rank":31,"illicit_abs_change":-29,"illicit_pct_change":-22.7},{"tau":18,"regime":"pre_shock","n_nodes":1976,"n_illicit":52,"n_licit":337,"n_unknown":1587,"n_labeled":389,"illicit_rate":0.13368,"mean_degree":2.1407,"density":0.001084,"mmd":0.00572,"wasserstein":1.651213,"mmd_rank":38,"wass_rank":23,"illicit_abs_change":-47,"illicit_pct_change":-47.5},{"tau":19,"regime":"pre_shock","n_nodes":3506,"n_illicit":80,"n_licit":665,"n_unknown":2761,"n_labeled":745,"illicit_rate":0.10738,"mean_degree":2.1894,"density":0.000625,"mmd":0.012175,"wasserstein":2.440315,"mmd_rank":18,"wass_rank":8,"illicit_abs_change":28,"illicit_pct_change":53.8},{"tau":20,"regime":"pre_shock","n_nodes":4291,"n_illicit":260,"n_licit":640,"n_unknown":3391,"n_labeled":900,"illicit_rate":0.28889,"mean_degree":2.2163,"density":0.000517,"mmd":0.010445,"wasserstein":2.481708,"mmd_rank":22,"wass_rank":6,"illicit_abs_change":180,"illicit_pct_change":225.0},{"tau":21,"regime":"pre_shock","n_nodes":3537,"n_illicit":100,"n_licit":541,"n_unknown":2896,"n_labeled":641,"illicit_rate":0.15601,"mean_degree":2.2386,"density":0.000633,"mmd":0.006682,"wasserstein":1.330131,"mmd_rank":33,"wass_rank":34,"illicit_abs_change":-160,"illicit_pct_change":-61.5},{"tau":22,"regime":"pre_shock","n_nodes":5894,"n_illicit":158,"n_licit":1605,"n_unknown":4131,"n_labeled":1763,"illicit_rate":0.08962,"mean_degree":2.38,"density":0.000404,"mmd":0.004155,"wasserstein":1.865256,"mmd_rank":43,"wass_rank":17,"illicit_abs_change":58,"illicit_pct_change":58.0},{"tau":23,"regime":"pre_shock","n_nodes":4165,"n_illicit":53,"n_licit":1134,"n_unknown":2978,"n_labeled":1187,"illicit_rate":0.04465,"mean_degree":2.2012,"density":0.000529,"mmd":0.003607,"wasserstein":1.14784,"mmd_rank":44,"wass_rank":41,"illicit_abs_change":-105,"illicit_pct_change":-66.5},{"tau":24,"regime":"pre_shock","n_nodes":4592,"n_illicit":137,"n_licit":989,"n_unknown":3466,"n_labeled":1126,"illicit_rate":0.12167,"mean_degree":2.2317,"density":0.000486,"mmd":0.004625,"wasserstein":2.277255,"mmd_rank":42,"wass_rank":10,"illicit_abs_change":84,"illicit_pct_change":158.5},{"tau":25,"regime":"pre_shock","n_nodes":2314,"n_illicit":118,"n_licit":476,"n_unknown":1720,"n_labeled":594,"illicit_rate":0.19865,"mean_degree":2.2636,"density":0.000979,"mmd":0.021595,"wasserstein":3.392452,"mmd_rank":5,"wass_rank":1,"illicit_abs_change":-19,"illicit_pct_change":-13.9},{"tau":26,"regime":"pre_shock","n_nodes":2523,"n_illicit":96,"n_licit":421,"n_unknown":2006,"n_labeled":517,"illicit_rate":0.18569,"mean_degree":2.1324,"density":0.000846,"mmd":0.005058,"wasserstein":1.885629,"mmd_rank":40,"wass_rank":16,"illicit_abs_change":-22,"illicit_pct_change":-18.6},{"tau":27,"regime":"pre_shock","n_nodes":1089,"n_illicit":24,"n_licit":182,"n_unknown":883,"n_labeled":206,"illicit_rate":0.1165,"mean_degree":2.1451,"density":0.001972,"mmd":0.013043,"wasserstein":1.527666,"mmd_rank":14,"wass_rank":26,"illicit_abs_change":-72,"illicit_pct_change":-75.0},{"tau":28,"regime":"pre_shock","n_nodes":1653,"n_illicit":85,"n_licit":199,"n_unknown":1369,"n_labeled":284,"illicit_rate":0.2993,"mean_degree":2.0774,"density":0.001258,"mmd":0.006132,"wasserstein":1.61998,"mmd_rank":36,"wass_rank":24,"illicit_abs_change":61,"illicit_pct_change":254.2},{"tau":29,"regime":"pre_shock","n_nodes":4275,"n_illicit":329,"n_licit":845,"n_unknown":3101,"n_labeled":1174,"illicit_rate":0.28024,"mean_degree":2.1244,"density":0.000497,"mmd":0.006242,"wasserstein":1.944487,"mmd_rank":35,"wass_rank":15,"illicit_abs_change":244,"illicit_pct_change":287.1},{"tau":30,"regime":"pre_shock","n_nodes":2483,"n_illicit":83,"n_licit":441,"n_unknown":1959,"n_labeled":524,"illicit_rate":0.1584,"mean_degree":2.0628,"density":0.000831,"mmd":0.005565,"wasserstein":2.481229,"mmd_rank":39,"wass_rank":7,"illicit_abs_change":-246,"illicit_pct_change":-74.8},{"tau":31,"regime":"pre_shock","n_nodes":2816,"n_illicit":106,"n_licit":604,"n_unknown":2106,"n_labeled":710,"illicit_rate":0.1493,"mean_degree":2.1655,"density":0.000769,"mmd":0.00578,"wasserstein":1.391079,"mmd_rank":37,"wass_rank":32,"illicit_abs_change":23,"illicit_pct_change":27.7},{"tau":32,"regime":"pre_shock","n_nodes":4525,"n_illicit":342,"n_licit":981,"n_unknown":3202,"n_labeled":1323,"illicit_rate":0.2585,"mean_degree":2.1887,"density":0.000484,"mmd":0.000608,"wasserstein":1.007889,"mmd_rank":48,"wass_rank":46,"illicit_abs_change":236,"illicit_pct_change":222.6},{"tau":33,"regime":"pre_shock","n_nodes":3151,"n_illicit":23,"n_licit":418,"n_unknown":2710,"n_labeled":441,"illicit_rate":0.05215,"mean_degree":2.1365,"density":0.000678,"mmd":0.008586,"wasserstein":1.121153,"mmd_rank":26,"wass_rank":43,"illicit_abs_change":-319,"illicit_pct_change":-93.3},{"tau":34,"regime":"pre_shock","n_nodes":2486,"n_illicit":37,"n_licit":478,"n_unknown":1971,"n_labeled":515,"illicit_rate":0.07184,"mean_degree":2.1657,"density":0.000872,"mmd":0.014264,"wasserstein":1.142974,"mmd_rank":13,"wass_rank":42,"illicit_abs_change":14,"illicit_pct_change":60.9},{"tau":35,"regime":"pre_shock","n_nodes":5507,"n_illicit":182,"n_licit":1159,"n_unknown":4166,"n_labeled":1341,"illicit_rate":0.13572,"mean_degree":2.3065,"density":0.000419,"mmd":0.002843,"wasserstein":1.424751,"mmd_rank":46,"wass_rank":29,"illicit_abs_change":145,"illicit_pct_change":391.9},{"tau":36,"regime":"pre_shock","n_nodes":6393,"n_illicit":33,"n_licit":1675,"n_unknown":4685,"n_labeled":1708,"illicit_rate":0.01932,"mean_degree":2.4442,"density":0.000382,"mmd":0.006492,"wasserstein":2.19241,"mmd_rank":34,"wass_rank":11,"illicit_abs_change":-149,"illicit_pct_change":-81.9},{"tau":37,"regime":"pre_shock","n_nodes":3306,"n_illicit":40,"n_licit":458,"n_unknown":2808,"n_labeled":498,"illicit_rate":0.08032,"mean_degree":2.3285,"density":0.000705,"mmd":0.011639,"wasserstein":1.290281,"mmd_rank":20,"wass_rank":36,"illicit_abs_change":7,"illicit_pct_change":21.2},{"tau":38,"regime":"pre_shock","n_nodes":2891,"n_illicit":111,"n_licit":645,"n_unknown":2135,"n_labeled":756,"illicit_rate":0.14683,"mean_degree":2.1404,"density":0.000741,"mmd":0.004952,"wasserstein":1.165996,"mmd_rank":41,"wass_rank":40,"illicit_abs_change":71,"illicit_pct_change":177.5},{"tau":39,"regime":"pre_shock","n_nodes":2760,"n_illicit":81,"n_licit":1102,"n_unknown":1577,"n_labeled":1183,"illicit_rate":0.06847,"mean_degree":2.1116,"density":0.000765,"mmd":0.009884,"wasserstein":2.108456,"mmd_rank":24,"wass_rank":13,"illicit_abs_change":-30,"illicit_pct_change":-27.0},{"tau":40,"regime":"pre_shock","n_nodes":4481,"n_illicit":112,"n_licit":1099,"n_unknown":3270,"n_labeled":1211,"illicit_rate":0.09249,"mean_degree":2.3414,"density":0.000523,"mmd":0.009927,"wasserstein":2.378241,"mmd_rank":23,"wass_rank":9,"illicit_abs_change":31,"illicit_pct_change":38.3},{"tau":41,"regime":"pre_shock","n_nodes":5342,"n_illicit":116,"n_licit":1016,"n_unknown":4210,"n_labeled":1132,"illicit_rate":0.10247,"mean_degree":2.2812,"density":0.000427,"mmd":0.021996,"wasserstein":1.51838,"mmd_rank":4,"wass_rank":27,"illicit_abs_change":4,"illicit_pct_change":3.6},{"tau":42,"regime":"pre_shock","n_nodes":7140,"n_illicit":239,"n_licit":1915,"n_unknown":4986,"n_labeled":2154,"illicit_rate":0.11096,"mean_degree":2.379,"density":0.000333,"mmd":0.003431,"wasserstein":0.931946,"mmd_rank":45,"wass_rank":47,"illicit_abs_change":123,"illicit_pct_change":106.0},{"tau":43,"regime":"shock","n_nodes":5063,"n_illicit":24,"n_licit":1346,"n_unknown":3693,"n_labeled":1370,"illicit_rate":0.01752,"mean_degree":2.3504,"density":0.000464,"mmd":0.012829,"wasserstein":1.070592,"mmd_rank":16,"wass_rank":44,"illicit_abs_change":-215,"illicit_pct_change":-90.0},{"tau":44,"regime":"recovery","n_nodes":4975,"n_illicit":24,"n_licit":1567,"n_unknown":3384,"n_labeled":1591,"illicit_rate":0.01508,"mean_degree":2.2316,"density":0.000449,"mmd":0.040604,"wasserstein":1.406146,"mmd_rank":1,"wass_rank":30,"illicit_abs_change":0,"illicit_pct_change":0.0},{"tau":45,"regime":"recovery","n_nodes":5598,"n_illicit":5,"n_licit":1216,"n_unknown":4377,"n_labeled":1221,"illicit_rate":0.0041,"mean_degree":2.3841,"density":0.000426,"mmd":0.015035,"wasserstein":2.509493,"mmd_rank":11,"wass_rank":5,"illicit_abs_change":-19,"illicit_pct_change":-79.2},{"tau":46,"regime":"recovery","n_nodes":3519,"n_illicit":2,"n_licit":710,"n_unknown":2807,"n_labeled":712,"illicit_rate":0.00281,"mean_degree":2.1972,"density":0.000625,"mmd":0.029492,"wasserstein":2.790091,"mmd_rank":2,"wass_rank":2,"illicit_abs_change":-3,"illicit_pct_change":-60.0},{"tau":47,"regime":"recovery","n_nodes":5121,"n_illicit":22,"n_licit":824,"n_unknown":4275,"n_labeled":846,"illicit_rate":0.026,"mean_degree":2.2449,"density":0.000438,"mmd":0.020243,"wasserstein":1.438714,"mmd_rank":6,"wass_rank":28,"illicit_abs_change":20,"illicit_pct_change":1000.0},{"tau":48,"regime":"recovery","n_nodes":2954,"n_illicit":36,"n_licit":435,"n_unknown":2483,"n_labeled":471,"illicit_rate":0.07643,"mean_degree":2.2234,"density":0.000753,"mmd":0.012165,"wasserstein":1.178433,"mmd_rank":19,"wass_rank":39,"illicit_abs_change":14,"illicit_pct_change":63.6},{"tau":49,"regime":"recovery","n_nodes":2454,"n_illicit":56,"n_licit":420,"n_unknown":1978,"n_labeled":476,"illicit_rate":0.11765,"mean_degree":2.1084,"density":0.00086,"mmd":0.008205,"wasserstein":1.809472,"mmd_rank":29,"wass_rank":19,"illicit_abs_change":20,"illicit_pct_change":55.6}],"n_transitions":48};
+const R = PAYLOAD.records, NT = PAYLOAD.n_transitions;
+const byTau = {}; R.forEach(r=>byTau[r.tau]=r);
+const fmt=(v,d=3)=>v==null?'—':(typeof v==='number'?v.toFixed(d):v);
+const pct=(v)=>v==null?'—':(v*100).toFixed(2)+'%';
+const regClass={pre_shock:'b-pre',shock:'b-shock',recovery:'b-rec'};
+const regName={pre_shock:'Pre-shock',shock:'SHOCK',recovery:'Recovery'};
+const regBg=(reg)=> reg==='shock'?'rgba(138,51,80,0.28)':(reg==='recovery'?'rgba(74,122,74,0.14)':'rgba(58,70,94,0.0)');
+
+// ---- regime background plugin ----
+const regimePlugin={id:'regimeBg',beforeDraw(c){
+  const {ctx,chartArea,scales}=c; if(!chartArea)return; const x=scales.x;
+  R.forEach(r=>{const reg=r.regime; if(reg==='pre_shock')return;
+    const cx=x.getPixelForValue(r.tau); const half=(x.getPixelForValue(2)-x.getPixelForValue(1))/2;
+    ctx.save();ctx.fillStyle=regBg(reg);ctx.fillRect(cx-half,chartArea.top,half*2,chartArea.bottom-chartArea.top);ctx.restore();});
+}};
+
+// ---- KPIs ----
+function renderKPIs(){
+  const maxMmd=R.filter(r=>r.mmd!=null).reduce((a,b)=>b.mmd>a.mmd?b:a);
+  const maxWass=R.filter(r=>r.wasserstein!=null).reduce((a,b)=>b.wasserstein>a.wasserstein?b:a);
+  const t43=byTau[43];
+  const drops=R.filter(r=>r.illicit_pct_change!=null).sort((a,b)=>a.illicit_pct_change-b.illicit_pct_change).slice(0,3);
+  const k=[
+    ['τ=43 illicit',t43.n_illicit,'from 239 at τ=42 (−90%)'],
+    ['Max MMD',fmt(maxMmd.mmd,4),'at τ='+maxMmd.tau+' (43→44 transition)'],
+    ['τ=43 MMD rank','#'+t43.mmd_rank+' / '+NT,'mid-pack — not extreme'],
+    ['Max Wasserstein',fmt(maxWass.wasserstein,3),'at τ='+maxWass.tau],
+    ['Steepest Δillicit','τ='+drops[0].tau,drops[0].illicit_pct_change+'% (τ=43 is #'+(drops.findIndex(d=>d.tau===43)>-1?drops.findIndex(d=>d.tau===43)+1:'>3')+')'],
+  ];
+  document.getElementById('kpis').innerHTML=k.map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="d">${x[2]}</div></div>`).join('');
+}
+
+// ---- drift chart ----
+let driftChart;
+function buildDrift(){
+  const labels=R.map(r=>r.tau);
+  const ctx=document.getElementById('driftChart');
+  driftChart=new Chart(ctx,{type:'line',
+    data:{labels,datasets:[
+      {label:'MMD',data:R.map(r=>r.mmd),yAxisID:'y',borderColor:'#ff6b6b',backgroundColor:'#ff6b6b22',borderWidth:2,tension:.25,pointRadius:3,pointHoverRadius:6,spanGaps:true},
+      {label:'Wasserstein (PCA)',data:R.map(r=>r.wasserstein),yAxisID:'y1',borderColor:'#4dc4c0',backgroundColor:'#4dc4c022',borderWidth:2,tension:.25,pointRadius:3,pointHoverRadius:6,spanGaps:true}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      onClick:(e,els)=>{if(els.length){selectTau(R[els[0].index].tau);}},
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{afterBody:(items)=>{const r=byTau[+items[0].label];return ['regime: '+regName[r.regime],'MMD rank: #'+(r.mmd_rank||'—'),'illicit: '+r.n_illicit];}}},
+        annotation:false},
+      scales:{
+        x:{title:{display:true,text:'time step τ  (drift = τ−1 → τ)',color:'#93a0b8'},ticks:{color:'#93a0b8',maxTicksLimit:25},grid:{color:'#20283a'}},
+        y:{position:'left',title:{display:true,text:'MMD',color:'#ff6b6b'},ticks:{color:'#ff8a8a'},grid:{color:'#20283a'}},
+        y1:{position:'right',title:{display:true,text:'Wasserstein',color:'#4dc4c0'},ticks:{color:'#6dd4d0'},grid:{drawOnChartArea:false}}
+      }},
+    plugins:[regimePlugin,markerPlugin]
+  });
+}
+// vertical markers at 43 & 44
+const markerPlugin={id:'markers',afterDraw(c){
+  if(!document.getElementById('tgMark')||!document.getElementById('tgMark').checked)return;
+  const {ctx,chartArea,scales}=c;const x=scales.x;
+  [[43,'#ff5c7a','τ=43 shock'],[44,'#ffb454','τ=44 max drift']].forEach(([t,col,lab])=>{
+    const px=x.getPixelForValue(t);ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+    ctx.beginPath();ctx.moveTo(px,chartArea.top);ctx.lineTo(px,chartArea.bottom);ctx.stroke();
+    ctx.setLineDash([]);ctx.fillStyle=col;ctx.font='10px sans-serif';ctx.textAlign='center';
+    ctx.fillText(lab,px,chartArea.top-3);ctx.restore();});
+}};
+
+// ---- topo chart ----
+let topoChart;
+const metricLabel={n_illicit:'Illicit node count',illicit_rate:'Illicit rate',n_nodes:'Total nodes',mean_degree:'Mean degree',density:'Graph density',n_labeled:'Labeled nodes'};
+function buildTopo(){
+  const ctx=document.getElementById('topoChart');
+  topoChart=new Chart(ctx,{type:'bar',
+    data:{labels:R.map(r=>r.tau),datasets:[{label:'metric',data:R.map(r=>r.n_illicit),
+      backgroundColor:R.map(r=>r.regime==='shock'?'#ff5c7a':(r.regime==='recovery'?'#6fae6f':'#5b9dff')),borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      onClick:(e,els)=>{if(els.length){selectTau(R[els[0].index].tau);}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{title:(i)=>'τ='+i[0].label,label:(i)=>metricLabel[document.getElementById('topoMetric').value]+': '+i.raw}}},
+      scales:{x:{ticks:{color:'#93a0b8',maxTicksLimit:25},grid:{display:false}},
+        y:{ticks:{color:'#93a0b8'},grid:{color:'#20283a'},type:'linear'}}},
+    plugins:[regimePlugin]});
+}
+function updateTopo(){
+  const met=document.getElementById('topoMetric').value;
+  const log=document.getElementById('topoLog').checked;
+  topoChart.data.datasets[0].data=R.map(r=> log&&r[met]<=0?null:r[met]);
+  topoChart.options.scales.y.type=log?'logarithmic':'linear';
+  topoChart.update('none');
+}
+
+// ---- inspector ----
+let selected=43;
+function renderInspector(){
+  const r=byTau[selected];
+  document.getElementById('selRegime').innerHTML=`τ=${r.tau} · <span class="badge ${regClass[r.regime]}">${regName[r.regime]}</span>`;
+  const cells=[
+    ['Illicit nodes',r.n_illicit,r.illicit_pct_change==null?'':`${r.illicit_pct_change>0?'+':''}${r.illicit_pct_change}% vs τ−1`],
+    ['Illicit rate',pct(r.illicit_rate),'of labeled'],
+    ['Total nodes',r.n_nodes.toLocaleString(),''],
+    ['Licit / Unknown',`${r.n_licit.toLocaleString()} / ${r.n_unknown.toLocaleString()}`,''],
+    ['Mean degree',fmt(r.mean_degree,3),''],
+    ['Density',fmt(r.density,5),''],
+    ['MMD (τ−1→τ)',fmt(r.mmd,4),r.mmd_rank?`rank #${r.mmd_rank}/${NT}`:''],
+    ['Wasserstein',fmt(r.wasserstein,3),r.wass_rank?`rank #${r.wass_rank}/${NT}`:''],
+  ];
+  document.getElementById('inspector').innerHTML=cells.map(c=>`<div class="cell"><div class="cl">${c[0]}</div><div class="cv">${c[1]} <small>${c[2]}</small></div></div>`).join('');
+  document.getElementById('tauSelect').value=selected;
+  document.getElementById('tauSlider').value=selected;
+  document.querySelectorAll('#tbody tr').forEach(tr=>tr.classList.toggle('sel',+tr.dataset.tau===selected));
+}
+function selectTau(t){selected=+t;renderInspector();}
+
+// ---- table ----
+let sortKey='tau',sortDir=1;
+function renderTable(){
+  const rows=[...R].sort((a,b)=>{let x=a[sortKey],y=b[sortKey];if(x==null)x=-Infinity;if(y==null)y=-Infinity;return (x>y?1:x<y?-1:0)*sortDir;});
+  document.getElementById('tbody').innerHTML=rows.map(r=>{
+    const dc=r.illicit_pct_change!=null&&r.illicit_pct_change<-70?'class="hl"':'';
+    return `<tr data-tau="${r.tau}" class="${r.regime==='shock'?'shock':''}">
+      <td>${r.tau}</td><td style="text-align:left"><span class="badge ${regClass[r.regime]}">${regName[r.regime]}</span></td>
+      <td>${r.n_illicit}</td><td ${dc}>${r.illicit_pct_change==null?'—':(r.illicit_pct_change>0?'+':'')+r.illicit_pct_change+'%'}</td>
+      <td>${pct(r.illicit_rate)}</td><td>${r.n_nodes.toLocaleString()}</td><td>${fmt(r.mean_degree,3)}</td>
+      <td>${fmt(r.mmd,4)}</td><td>${r.mmd_rank?'#'+r.mmd_rank:'—'}</td>
+      <td>${fmt(r.wasserstein,3)}</td><td>${r.wass_rank?'#'+r.wass_rank:'—'}</td></tr>`;}).join('');
+  document.querySelectorAll('#tbody tr').forEach(tr=>tr.onclick=()=>selectTau(tr.dataset.tau));
+  renderInspector();
+}
+document.querySelectorAll('#dataTable thead th').forEach(th=>th.onclick=()=>{
+  const k=th.dataset.k; if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1;} renderTable();});
+
+// ---- insight callout ----
+function renderInsight(){
+  const drops=R.filter(r=>r.illicit_pct_change!=null).sort((a,b)=>a.illicit_pct_change-b.illicit_pct_change).slice(0,3);
+  const rankOf43=drops.findIndex(d=>d.tau===43);
+  document.getElementById('insight').innerHTML=
+    `<b>Read before the defense:</b> the τ=42→43 illicit collapse (−90%, 239→24) is <b>not</b> the steepest in the dataset — it ranks #${rankOf43+1}. `+
+    `Larger single-step collapses occur at τ=${drops[0].tau} (${drops[0].illicit_pct_change}%) and τ=${drops[1].tau} (${drops[1].illicit_pct_change}%), `+
+    `both <b>outside the OOT test window</b> (training/validation). What distinguishes τ=43 is that it lands in the <b>OOT window</b> after the model is trained. `+
+    `Meanwhile MMD drift at τ=43 ranks only #${byTau[43].mmd_rank}/${NT}; the true drift peak is τ=44 (the 43→44 transition, rank #1) — drift <i>follows</i> the shock.`;
+}
+
+// ---- events ----
+document.getElementById('tgMmd').onchange=e=>{driftChart.data.datasets[0].hidden=!e.target.checked;driftChart.update('none');};
+document.getElementById('tgWass').onchange=e=>{driftChart.data.datasets[1].hidden=!e.target.checked;driftChart.update('none');};
+document.getElementById('tgMark').onchange=()=>driftChart.update('none');
+document.getElementById('topoMetric').onchange=updateTopo;
+document.getElementById('topoLog').onchange=updateTopo;
+document.getElementById('tauSelect').innerHTML=R.map(r=>`<option value="${r.tau}">τ=${r.tau}</option>`).join('');
+document.getElementById('tauSelect').onchange=e=>selectTau(e.target.value);
+document.getElementById('tauSlider').oninput=e=>selectTau(e.target.value);
+
+renderKPIs();buildDrift();buildTopo();renderTable();renderInsight();selectTau(43);
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@
 ### 1. Metric Choice: Macro F1
 
 We exclusively report **OOT Macro F1** throughout this analysis. 
-Macro F1 computes the F1 score separately at each out-of-time test timestep $\tau \in [35, 49]$ and averages the per-step scores. Because each timestep contributes equally regardless of how many illicit nodes it contains, Macro F1 heavily penalizes models that overfit to the pre-shock regime ($\tau \le 42$) and fail during the AlphaBay shutdown shock ($\tau = 43$), where illicit node prevalence collapses by ~90%. A high Macro F1 ensures temporal robustness across regime disruptions. 
+Macro F1 computes the F1 score separately at each out-of-time test timestep $\tau \in [35, 49]$ and averages the per-step scores. Because each timestep contributes equally regardless of how many illicit nodes it contains, Macro F1 heavily penalizes models that overfit to the pre-shock regime ($\tau \le 42$) and fail during the $\tau = 43$ shutdown shock (widely attributed to AlphaBay), where illicit node prevalence collapses by ~90%. A high Macro F1 ensures temporal robustness across regime disruptions. 
 
 ### 2. Baseline Performance (Weber et al. Baselines)
 

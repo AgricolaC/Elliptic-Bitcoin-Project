@@ -6,6 +6,8 @@ By analyzing the simple in-degree (incoming funds) and out-degree (outgoing fund
 
 The following sections highlight the key structural differences between `class 0` (Licit) and `class 1` (Illicit) transactions in the Elliptic Bitcoin dataset.
 
+> **Scope caveat:** this analysis is *descriptive structure only*, pooled across all 49 timesteps. It is **not part of the $\tau=43$ falsification chain** (see `diagnostic_falsification_report.md`) and should not be over-read as a mechanism for the shock.
+
 The dataset exhibits a significant class imbalance. There are **42,019** nodes belonging to Class 0 compared to only **4,545** nodes in Class 1 (an approximate 9:1 ratio).
 
 ### 1. Out-Degree: The Key Differentiator
