@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The τ=43 Anomaly — A Two-Event Story</title>
+<style>
+:root{--bg:#0f1420;--panel:#171d2b;--panel2:#1e2536;--line:#2a3346;--txt:#e6ebf5;--muted:#93a0b8;--accent:#5b9dff;--licit:#5b9dff;--illicit:#ff6b6b;--teal:#4dc4c0;--warn:#ffb454;--radius:12px;}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:30px 20px 70px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.3px}
+.lede{color:#cdd6e6;font-size:14.5px;margin:0 0 6px;max-width:760px}
+.src{color:var(--muted);font-size:11.5px;margin-bottom:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.panel h2{font-size:15px;margin:0 0 4px}.panel .cap{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+canvas{width:100%;display:block}
+.legend{font-size:12px;color:var(--muted);margin-top:10px}.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+/* two-event hero */
+.timeline{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}@media(max-width:760px){.timeline{grid-template-columns:1fr}}
+.ev{border-radius:12px;padding:16px;border:1px solid var(--line);position:relative;overflow:hidden}
+.evA{background:linear-gradient(135deg,rgba(255,107,107,.10),rgba(255,107,107,.02))}
+.evB{background:linear-gradient(135deg,rgba(91,157,255,.10),rgba(91,157,255,.02))}
+.ev .step{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.evA .step{color:#ff8a8a}.evB .step{color:#8ab6ff}
+.ev h3{font-size:16px;margin:4px 0 8px}
+.ev p{font-size:12.5px;color:#cdd6e6;margin:0 0 12px}
+.ev .stat{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-top:1px solid var(--line)}
+.ev .stat b{font-variant-numeric:tabular-nums}
+.big{color:var(--txt)}.small{color:var(--muted)}
+.arrow{text-align:center;color:var(--muted);font-size:12px;margin:2px 0 0}
+/* who-moved */
+.moved{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.moved{grid-template-columns:1fr}}
+.mc{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.mc .t{font-size:12.5px;font-weight:600;margin-bottom:10px}
+.bar{margin:8px 0}.bar .l{font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:3px}
+.bar .track{height:16px;background:#0f1420;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bar .fill{height:100%;border-radius:6px}
+/* findings */
+.finds{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}@media(max-width:820px){.finds{grid-template-columns:1fr}}
+.find{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:15px;border-top:3px solid var(--teal)}
+.find .n{font-size:11px;color:var(--muted);font-weight:700}.find h4{font-size:13.5px;margin:3px 0 6px}.find p{font-size:12px;color:#cdd6e6;margin:0}
+.note{background:var(--panel2);border-left:3px solid var(--warn);border-radius:0 8px 8px 0;padding:14px 16px;font-size:12.5px;color:#f0dcc0}.note b{color:var(--warn)}
+.gl{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;font-size:12px;color:#cdd6e6}@media(max-width:640px){.gl{grid-template-columns:1fr}}
+.gl b{color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:500}.mono{font-variant-numeric:tabular-nums}
+</style></head><body><div class="wrap">
+<h1>The τ=43 Anomaly — A Two-Event Story</h1>
+<p class="lede">The detector's accuracy craters around timestep 43. We show it is <b>not</b> a breakdown of the features or the network's geometry. It is two separate, one-step-apart events: a <span style="color:#ff8a8a">collapse in how many illicit nodes exist</span>, followed by a <span style="color:#8ab6ff">network-wide reshuffle driven by the legitimate majority</span>.</p>
+<div class="src">Elliptic Bitcoin temporal graph · evidence: distribution-distance drift (MMD, Wasserstein), an illicit-vs-whole-network comparison, and a class-separability test · all figures reproduced from committed CSVs</div>
+
+<!-- HERO: TWO EVENTS -->
+<div class="panel">
+<h2>The two-event model</h2>
+<p class="cap">Read left to right. The key is <i>which group of nodes actually moves</i> at each step — and it is a different group each time.</p>
+<div class="timeline">
+ <div class="ev evA">
+   <div class="step">Event A · timestep 42 → 43</div>
+   <h3>The illicit collapse</h3>
+   <p>The number of illicit nodes crashes, and the make-up of the illicit group changes sharply. Yet the network as a whole barely moves — this event is invisible if you only look network-wide.</p>
+   <div class="stat"><span class="small">illicit node count</span><b class="big">239 → 24</b></div>
+   <div class="stat"><span class="small">illicit-group distribution change</span><b style="color:#ff8a8a" id="a_ill">—</b></div>
+   <div class="stat"><span class="small">whole-network change (same method)</span><b class="small" id="a_whole">—</b></div>
+   <div class="stat"><span class="small">still tells illicit from licit?</span><b style="color:#7fe0dc">yes (p≈0.02)</b></div>
+ </div>
+ <div class="ev evB">
+   <div class="step">Event B · timestep 43 → 44</div>
+   <h3>The network recovery</h3>
+   <p>The whole network reorganizes — the single biggest step-to-step change in the entire series. But it is the <b>legitimate</b> majority doing the moving; the illicit group sits still.</p>
+   <div class="stat"><span class="small">whole-network change (MMD rank)</span><b class="big" id="b_whole">—</b></div>
+   <div class="stat"><span class="small">legitimate–legitimate edges</span><b class="big" id="b_ll">—</b></div>
+   <div class="stat"><span class="small">illicit-group distribution change</span><b style="color:#8ab6ff" id="b_ill">—</b></div>
+   <div class="stat"><span class="small">illicit–illicit edges (thinnest of series)</span><b class="small" id="b_ii">—</b></div>
+ </div>
+</div>
+<div class="arrow">The illicit event happens one step <b>before</b> the network-wide event — conflating them is the single easiest mistake to make here.</div>
+</div>
+
+<!-- WHO MOVED -->
+<div class="panel">
+<h2>Who actually moved? — the diagnostic that splits the two events</h2>
+<p class="cap">Same measurement (a distribution-distance between consecutive snapshots), run two ways: over <b>all nodes</b> and over <b>illicit nodes only</b>. Longer bar = bigger change. Source: identical-sample TDA canary.</p>
+<div class="moved">
+ <div class="mc"><div class="t" style="color:#ff8a8a">Step 42 → 43 (the collapse)</div>
+   <div class="bar"><div class="l"><span>illicit nodes only</span><span id="wm_a_ill"></span></div><div class="track"><div class="fill" id="wm_a_ill_b" style="background:#ff6b6b"></div></div></div>
+   <div class="bar"><div class="l"><span>all nodes</span><span id="wm_a_all"></span></div><div class="track"><div class="fill" id="wm_a_all_b" style="background:#5b9dff"></div></div></div>
+   <div class="legend" style="margin-top:6px">Only the <b style="color:#ff8a8a">illicit</b> group moves.</div>
+ </div>
+ <div class="mc"><div class="t" style="color:#8ab6ff">Step 43 → 44 (the recovery)</div>
+   <div class="bar"><div class="l"><span>illicit nodes only</span><span id="wm_b_ill"></span></div><div class="track"><div class="fill" id="wm_b_ill_b" style="background:#ff6b6b"></div></div></div>
+   <div class="bar"><div class="l"><span>all nodes</span><span id="wm_b_all"></span></div><div class="track"><div class="fill" id="wm_b_all_b" style="background:#5b9dff"></div></div></div>
+   <div class="legend" style="margin-top:6px">Now the <b style="color:#8ab6ff">whole network</b> moves and illicit is flat (≈0).</div>
+ </div>
+</div>
+</div>
+
+<!-- DRIFT OVER TIME -->
+<div class="panel">
+<h2>Whole-network change over the full timeline</h2>
+<p class="cap">Two standard distribution-distances between each snapshot and the next, over all nodes. The recovery step (43→44) is the tallest MMD spike in the series; the collapse step (42→43) is unremarkable network-wide. Source: eda_drift.csv.</p>
+<canvas id="cDrift" height="300"></canvas>
+<div class="legend"><span class="dot" style="background:#ff6b6b"></span>MMD (kernel distance, all features)&nbsp;&nbsp;<span class="dot" style="background:#4dc4c0"></span>Wasserstein (on 2-D PCA)&nbsp;&nbsp;— the two disagree at 43→44, which is expected: MMD reads full-dimensional, higher-moment structure the 2-D Wasserstein cannot.</div>
+</div>
+
+<!-- SEPARABILITY -->
+<div class="panel">
+<h2>Are illicit nodes still detectable at the collapse?</h2>
+<p class="cap">A statistical test of whether illicit and legitimate nodes are still distinguishable at each timestep (fraction of 10 repeats that pass). The grey bars are how many illicit nodes exist — the honest confound. Source: label_separability.csv.</p>
+<canvas id="cSep" height="260"></canvas>
+<div class="legend"><span class="dot" style="background:#ff6b6b"></span>raw features&nbsp;&nbsp;<span class="dot" style="background:#4dc4c0"></span>after graph propagation&nbsp;&nbsp;<span class="dot" style="background:#93a0b8"></span>illicit node count. <b style="color:#7fe0dc">At τ=43 the answer is still "yes"</b> — the features work; the detector fails for lack of positive examples, not lack of signal. Past τ=43 the test simply runs out of data (too few illicit nodes to be conclusive).</div>
+</div>
+
+<!-- THREE FINDINGS -->
+<div class="panel">
+<h2>The three findings, in plain terms</h2>
+<div class="finds">
+ <div class="find"><div class="n">FINDING 1</div><h4>A scarcity collapse, not a feature collapse</h4><p>Illicit nodes drop 239→24. The detector starves for positive examples; its features are not the problem.</p></div>
+ <div class="find"><div class="n">FINDING 2</div><h4>The features still separate illicit from legitimate</h4><p>Even at 24 nodes, illicit and legitimate remain statistically distinguishable, before and after graph propagation. Propagation does not wash the signal out.</p></div>
+ <div class="find"><div class="n">FINDING 3</div><h4>Two events, one step apart, different actors</h4><p>The illicit group's make-up shifts at 42→43; the network-wide reshuffle at 43→44 is driven by legitimate nodes. They are not the same event.</p></div>
+</div>
+</div>
+
+<!-- LIMITS -->
+<div class="note">
+<b>What we deliberately do not claim.</b> (1) We do <b>not</b> call this "concept drift." Our distances measure whether the <i>data</i> shifts (P(X)); genuine concept drift means the <i>label meaning</i> shifts (P(y∣X)), and the analysis that would test it was left undone because 24 nodes is too few to run it reliably. (2) We avoid the word "survivorship": nodes are distinct transactions per timestep with no links across time, so the τ=43 illicit nodes are not "survivors" of τ=42 — the group's <i>composition</i> changes, nothing literally persists and thins. (3) The illicit nodes at τ=43 are distinguishable only <i>distributionally</i> — they are scattered into the legitimate cloud and invisible as a cluster in any 2-D plot. We claim detectability, not visible separation.
+</div>
+
+<!-- READING GUIDE -->
+<div class="panel">
+<h2>Reading guide</h2>
+<div class="gl">
+ <div><b>MMD</b> — a distance between two point clouds using a kernel; 0 = identical, larger = more different. Here: how much a snapshot differs from the next.</div>
+ <div><b>Wasserstein</b> — "earth-mover" distance; the minimum work to reshape one distribution into another. Computed here on a 2-D PCA view.</div>
+ <div><b>Separability test</b> — shuffle the illicit/legitimate labels many times; if the real split is distinguishable more than chance, the two are separable.</div>
+ <div><b>Illicit-only vs all-nodes</b> — running the same distance over just the illicit nodes vs the whole snapshot tells us <i>which group</i> a change belongs to.</div>
+</div>
+</div>
+
+</div>
+<script>
+const D={"drift": {"tau": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49], "mmd": [0.0082, 0.0105, 0.0143, 0.0122, 0.018, 0.0283, 0.0072, 0.016, 0.0091, 0.0078, 0.016, 0.0129, 0.0078, 0.0084, 0.001, 0.0178, 0.0057, 0.0122, 0.0104, 0.0067, 0.0042, 0.0036, 0.0046, 0.0216, 0.0051, 0.013, 0.0061, 0.0062, 0.0056, 0.0058, 0.0006, 0.0086, 0.0143, 0.0028, 0.0065, 0.0116, 0.005, 0.0099, 0.0099, 0.022, 0.0034, 0.0128, 0.0406, 0.015, 0.0295, 0.0202, 0.0122, 0.0082], "wass": [1.29, 1.739, 1.762, 2.19, 2.621, 2.599, 1.55, 0.805, 1.322, 1.221, 2.085, 1.844, 1.384, 1.742, 1.041, 1.406, 1.651, 2.44, 2.482, 1.33, 1.865, 1.148, 2.277, 3.392, 1.886, 1.528, 1.62, 1.944, 2.481, 1.391, 1.008, 1.121, 1.143, 1.425, 2.192, 1.29, 1.166, 2.108, 2.378, 1.518, 0.932, 1.071, 1.406, 2.509, 2.79, 1.439, 1.178, 1.809], "mmd_rank43": 16, "mmd_rank44": 1, "was_rank43": 44, "was_rank44": 30, "n": 48}, "diag": {"whole_4243": 0.009, "whole_4344": 0.0141, "ill_4243": 0.1079, "ill_4344": -0.0057}, "sep": {"Prop_k1_Dir0": {"tau": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 47, 48, 49], "sep": [0.8, 0.9, 0.0, 1.0, 0.6, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.5, 0.0, 1.0, 1.0, 1.0], "p": [0.119, 0.012, 0.232, 0.003, 0.078, 0.336, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.016, 0.114, 0.477, 0.001, 0.001, 0.001], "n": [17, 18, 11, 30, 8, 5, 102, 67, 248, 18, 131, 16, 291, 43, 147, 128, 99, 52, 80, 260, 100, 158, 53, 137, 118, 96, 24, 85, 329, 83, 106, 342, 23, 37, 182, 33, 40, 111, 81, 112, 116, 239, 24, 24, 5, 22, 36, 56]}, "Raw": {"tau": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 47, 48, 49], "sep": [0.5, 0.9, 0.0, 1.0, 0.3, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8, 0.5, 0.1, 1.0, 1.0, 1.0], "p": [0.151, 0.031, 0.276, 0.01, 0.106, 0.325, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.024, 0.11, 0.487, 0.002, 0.001, 0.001], "n": [17, 18, 11, 30, 8, 5, 102, 67, 248, 18, 131, 16, 291, 43, 147, 128, 99, 52, 80, 260, 100, 158, 53, 137, 118, 96, 24, 85, 329, 83, 106, 342, 23, 37, 182, 33, 40, 111, 81, 112, 116, 239, 24, 24, 5, 22, 36, 56]}}, "edges": {"42": {"ii": 46, "ll": 1340}, "43": {"ii": 9, "ll": 917}, "44": {"ii": 2, "ll": 1481}}, "canary_eval": {"Base": {"mmd": 0.00897, "medZ": 0.05, "fracZ": 0.0, "fracR1": 0.0, "meanRank": 23.5, "nNull": 43, "topTau": 6, "topCnt": 4}, "ClassCond_Illicit": {"mmd": 0.10793, "medZ": 6.17, "fracZ": 0.8, "fracR1": 0.0, "meanRank": 3.9, "nNull": 28, "topTau": 24, "topCnt": 6, "permP": 0.0}, "T_star": "42\u219243"}};
+const C={ill:'#ff6b6b',all:'#5b9dff',teal:'#4dc4c0',muted:'#93a0b8',line:'#2a3346',warn:'#ffb454'};
+const EV=D.canary_eval, dg=D.diag, ed=D.edges;
+function dpi(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d');x.scale(d,d);return[x,r.width,r.height];}
+// hero numbers
+document.getElementById('a_ill').textContent = dg.ill_4243.toFixed(3)+'  (fires, p≈0)';
+document.getElementById('a_whole').textContent = dg.whole_4243.toFixed(3)+'  (silent)';
+document.getElementById('b_whole').textContent = '#'+D.drift.mmd_rank44+' of '+D.drift.n+' (largest)';
+document.getElementById('b_ll').textContent = ed['43'].ll+' → '+ed['44'].ll;
+document.getElementById('b_ill').textContent = dg.ill_4344.toFixed(3)+'  (flat)';
+document.getElementById('b_ii').textContent = ed['43'].ii+' → '+ed['44'].ii;
+// who-moved bars — scale to the max value across both (illicit 42->43 dominates)
+const vmax=Math.max(dg.ill_4243, dg.whole_4243, Math.max(0,dg.ill_4344), dg.whole_4344);
+function setbar(idT,idB,val){const v=Math.max(0,val);document.getElementById(idB).style.width=(v/vmax*100).toFixed(1)+'%';document.getElementById(idT).textContent=val.toFixed(3);}
+setbar('wm_a_ill','wm_a_ill_b',dg.ill_4243);
+setbar('wm_a_all','wm_a_all_b',dg.whole_4243);
+setbar('wm_b_ill','wm_b_ill_b',dg.ill_4344);
+setbar('wm_b_all','wm_b_all_b',dg.whole_4344);
+// drift-over-time chart (dual axis: MMD left, Wasserstein right)
+(function(){const[x,W,Ht]=dpi(document.getElementById('cDrift'));const t=D.drift.tau,mmd=D.drift.mmd,wass=D.drift.wass;
+ const n=t.length,padL=42,padR=42,padB=28,padT=14;
+ const mmax=Math.max(...mmd),wmax=Math.max(...wass);
+ const px=i=>padL+i*((W-padL-padR)/(n-1));
+ const pyM=v=>padT+(1-v/mmax)*(Ht-padT-padB), pyW=v=>padT+(1-v/wmax)*(Ht-padT-padB);
+ x.strokeStyle=C.line;x.fillStyle=C.muted;x.font='10px sans-serif';
+ for(let g=0;g<=4;g++){const y=padT+g/4*(Ht-padT-padB);x.beginPath();x.moveTo(padL,y);x.lineTo(W-padR,y);x.stroke();
+   x.textAlign='right';x.fillStyle='#ff9a9a';x.fillText((mmax*(1-g/4)).toFixed(3),padL-5,y+3);
+   x.textAlign='left';x.fillStyle='#7fe0dc';x.fillText((wmax*(1-g/4)).toFixed(1),W-padR+5,y+3);}
+ // markers: 42->43 (row 43) and 43->44 (row 44)
+ [[43,'42→43 collapse',C.ill],[44,'43→44 recovery',C.all]].forEach(m=>{const i=t.indexOf(m[0]);if(i<0)return;const xi=px(i);
+   x.strokeStyle=m[2];x.globalAlpha=.35;x.setLineDash([4,4]);x.beginPath();x.moveTo(xi,padT);x.lineTo(xi,Ht-padB);x.stroke();x.setLineDash([]);x.globalAlpha=1;
+   x.fillStyle=m[2];x.font='9.5px sans-serif';x.textAlign='center';x.fillText(m[1],xi,padT-3);});
+ function line(arr,pyf,col){x.strokeStyle=col;x.lineWidth=1.8;x.beginPath();arr.forEach((v,i)=>{const X=px(i),Y=pyf(v);i?x.lineTo(X,Y):x.moveTo(X,Y);});x.stroke();}
+ line(wass,pyW,C.teal);line(mmd,pyM,C.ill);x.lineWidth=1;
+ x.fillStyle=C.muted;x.font='10px sans-serif';x.textAlign='center';for(let i=0;i<n;i+=6)x.fillText('τ'+t[i],px(i),Ht-8);
+})();
+// separability chart
+(function(){const[x,W,Ht]=dpi(document.getElementById('cSep'));const RAW=D.sep.Raw,PROP=D.sep.Prop_k1_Dir0;
+ const t=RAW.tau,n=t.length,padL=38,padR=42,padB=26,padT=12;
+ const px=i=>padL+i*((W-padL-padR)/(n-1)),py=v=>padT+(1-v)*(Ht-padT-padB);
+ const nmax=Math.max(...RAW.n),pyN=v=>padT+(1-v/nmax)*(Ht-padT-padB);
+ x.strokeStyle=C.line;x.fillStyle=C.muted;x.font='10px sans-serif';
+ for(let g=0;g<=4;g++){const y=py(g/4);x.beginPath();x.moveTo(padL,y);x.lineTo(W-padR,y);x.stroke();x.textAlign='right';x.fillText((g/4).toFixed(2),padL-4,y+3);x.textAlign='left';x.fillText(Math.round(nmax*g/4),W-padR+4,y+3);}
+ const xi=px(t.indexOf(43));x.strokeStyle=C.warn;x.globalAlpha=.4;x.setLineDash([4,4]);x.beginPath();x.moveTo(xi,padT);x.lineTo(xi,Ht-padB);x.stroke();x.setLineDash([]);x.globalAlpha=1;x.fillStyle=C.warn;x.textAlign='center';x.fillText('τ=43',xi,padT+9);
+ x.fillStyle='rgba(147,160,184,.25)';RAW.n.forEach((v,i)=>{const X=px(i);x.fillRect(X-2,pyN(v),4,(Ht-padB)-pyN(v));});
+ function line(arr,col){x.strokeStyle=col;x.lineWidth=2;x.beginPath();arr.forEach((v,i)=>{const X=px(i),Y=py(v);i?x.lineTo(X,Y):x.moveTo(X,Y);});x.stroke();}
+ line(RAW.sep,C.ill);line(PROP.sep,C.teal);x.lineWidth=1;
+ x.fillStyle=C.muted;x.textAlign='center';for(let i=0;i<n;i+=6)x.fillText('τ'+t[i],px(i),Ht-8);
+})();
+</script></body></html>

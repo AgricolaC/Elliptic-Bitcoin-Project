@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C · Network Structure — Degree & PageRank</title>
+<style>
+:root{--bg:#0f1420;--panel:#171d2b;--panel2:#1e2536;--line:#2a3346;--txt:#e6ebf5;--muted:#93a0b8;--accent:#5b9dff;--illicit:#ff6b6b;--licit:#5b9dff;--teal:#4dc4c0;--warn:#ffb454;--radius:12px;}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:22px;margin:0 0 2px}.sub{color:var(--muted);font-size:13px;margin-bottom:22px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);margin-right:6px}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:1fr 1fr}@media(max-width:760px){.g2{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.panel h2{font-size:14px;margin:0 0 12px;color:var(--txt)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}@media(max-width:760px){.kpi{grid-template-columns:1fr 1fr}}
+.kpi .card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi .v{font-size:20px;font-weight:600}.kpi .l{font-size:11px;color:var(--muted);margin-top:2px}
+canvas{width:100%;display:block}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500}.ill{color:var(--illicit)}.lic{color:var(--licit)}
+.legend{font-size:12px;color:var(--muted);margin-top:8px}.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.note{background:var(--panel2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:12px 14px;font-size:12.5px;color:#cdd6e6;margin-top:16px}
+.note b{color:var(--warn)}
+</style></head><body><div class="wrap">
+<h1>C · Network Structure</h1>
+<div class="sub"><span class="tag">Node Degree</span><span class="tag">PageRank</span> Elliptic labeled subset · label 0 = licit, 1 = illicit</div>
+<div class="kpi" id="kpi"></div>
+<div class="grid g2">
+ <div class="panel"><h2>In-degree distribution (log-binned)</h2><canvas id="cIn" height="320"></canvas>
+   <div class="legend"><span class="dot" style="background:var(--licit)"></span>Licit&nbsp;&nbsp;<span class="dot" style="background:var(--illicit)"></span>Illicit — bar heights are % within each class</div></div>
+ <div class="panel"><h2>Out-degree distribution (log-binned)</h2><canvas id="cOut" height="320"></canvas>
+   <div class="legend">Illicit out-degree is capped hard: max = <b class="ill" id="illOutMax"></b> vs licit max <span class="lic" id="licOutMax"></span></div></div>
+</div>
+<div class="grid" style="margin-top:16px">
+ <div class="panel"><h2>PageRank centrality — per-class quantiles (log scale)</h2><canvas id="cPr" height="260"></canvas>
+   <div class="legend">Points: p50 / p75 / p95 / p99 / max. Illicit p99 sits far below licit p99 — most illicit nodes are peripheral, a thin tail is central.</div></div>
+</div>
+<div class="panel" style="margin-top:16px"><h2>Summary statistics</h2>
+ <div class="grid g2"><div><table id="tDeg"></table></div><div><table id="tPr"></table></div></div>
+</div>
+<div class="note" id="examnote"></div>
+</div>
+<script>
+const D={"degree": {"edges": [0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 50, 100, 500], "in": {"licit": [13951, 19634, 4209, 1003, 594, 408, 533, 355, 470, 212, 296, 172, 152, 30], "illicit": [1205, 3165, 70, 33, 30, 9, 3, 2, 3, 0, 1, 6, 10, 8]}, "out": {"licit": [10305, 21915, 7831, 789, 371, 198, 232, 129, 156, 46, 33, 6, 5, 3], "illicit": [1480, 2760, 304, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "stats": {"licit": {"n": 42019, "in_mean": 1.909, "in_med": 1, "in_max": 284, "out_mean": 1.186, "out_med": 1, "out_max": 472}, "illicit": {"n": 4545, "in_mean": 1.27, "in_med": 1, "in_max": 177, "out_mean": 0.742, "out_med": 1, "out_max": 3}}}, "pagerank": {"licit": {"pagerank_count": 42019, "pagerank_mean": 0.0002722282571196, "pagerank_std": 0.0007770412183092, "pagerank_50%": 0.0001185689322818, "pagerank_75%": 0.000217097218411, "pagerank_95%": 0.0007476231920754, "pagerank_99%": 0.0031415536095735, "pagerank_max": 0.0265541125991684, "pagerank_skewness": 12.795804053667064, "pagerank_kurtosis": 243.51459877632237}, "illicit": {"pagerank_count": 4545, "pagerank_mean": 0.0002222422284995, "pagerank_std": 0.000746052591736, "pagerank_50%": 0.0001339031643578, "pagerank_75%": 0.0002047437952784, "pagerank_95%": 0.00047055047686, "pagerank_99%": 0.0008362755015805, "pagerank_max": 0.0250808981054628, "pagerank_skewness": 19.631453412603488, "pagerank_kurtosis": 468.1908063707222}}};
+const C={licit:'#5b9dff',illicit:'#ff6b6b',teal:'#4dc4c0',line:'#2a3346',muted:'#93a0b8',txt:'#e6ebf5'};
+function dpi(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d');x.scale(d,d);return[x,r.width,r.height];}
+// KPI
+const ds=D.degree.stats, pr=D.pagerank;
+document.getElementById('kpi').innerHTML=[
+ ['#e6ebf5',ds.licit.n.toLocaleString(),'licit nodes'],
+ ['#ff6b6b',ds.illicit.n.toLocaleString(),'illicit nodes'],
+ ['#4dc4c0',(100*ds.illicit.n/(ds.licit.n+ds.illicit.n)).toFixed(1)+'%','illicit of labeled'],
+ ['#ffb454',ds.illicit.out_max,'illicit max out-deg'],
+].map(k=>`<div class="card"><div class="v" style="color:${k[0]}">${k[1]}</div><div class="l">${k[2]}</div></div>`).join('');
+document.getElementById('illOutMax').textContent=ds.illicit.out_max;
+document.getElementById('licOutMax').textContent=ds.licit.out_max;
+// degree histograms -> percent within class
+function pct(a){const s=a.reduce((x,y)=>x+y,0)||1;return a.map(v=>v/s*100);}
+function drawHist(id,which){const[x,W,H]=dpi(document.getElementById(id));const e=D.degree.edges;
+ const L=pct(D.degree[which].licit),I=pct(D.degree[which].illicit);const n=L.length;
+ const pad=34,bw=(W-pad-8)/n,maxv=Math.max(...L,...I);
+ for(let i=0;i<n;i++){const bx=pad+i*bw;
+  const lh=(L[i]/maxv)*(H-40),ih=(I[i]/maxv)*(H-40);
+  x.fillStyle=C.licit;x.globalAlpha=.85;x.fillRect(bx+2,H-24-lh,bw/2-2,lh);
+  x.fillStyle=C.illicit;x.fillRect(bx+bw/2,H-24-ih,bw/2-2,ih);x.globalAlpha=1;
+  x.fillStyle=C.muted;x.font='9px sans-serif';x.textAlign='center';
+  const lab=(e[i+1]===undefined)?e[i]+'+':(e[i]);if(i%2===0)x.fillText(lab,bx+bw/2,H-10);}
+ x.strokeStyle=C.line;x.beginPath();x.moveTo(pad,H-24);x.lineTo(W,H-24);x.stroke();}
+drawHist('cIn','in');drawHist('cOut','out');
+// pagerank quantile plot (log)
+(function(){const[x,W,H]=dpi(document.getElementById('cPr'));const qs=['pagerank_50%','pagerank_75%','pagerank_95%','pagerank_99%','pagerank_max'];const labs=['p50','p75','p95','p99','max'];
+ const vals=[];Object.values(pr).forEach(o=>qs.forEach(q=>vals.push(o[q])));const lo=Math.log10(Math.min(...vals)),hi=Math.log10(Math.max(...vals));
+ const pad=44,plot=W-pad-14,rowY=q=>pad-20+q*((H-60)/(qs.length-1)+8);
+ function X(v){return pad+((Math.log10(v)-lo)/(hi-lo))*plot;}
+ qs.forEach((q,qi)=>{const y=30+qi*((H-50)/qs.length);x.fillStyle=C.muted;x.font='11px sans-serif';x.textAlign='right';x.fillText(labs[qi],pad-8,y+4);
+  x.strokeStyle=C.line;x.beginPath();x.moveTo(pad,y);x.lineTo(W-8,y);x.stroke();
+  [['licit',C.licit],['illicit',C.illicit]].forEach(([k,col])=>{if(!pr[k])return;const px=X(pr[k][q]);x.fillStyle=col;x.beginPath();x.arc(px,y,5,0,7);x.fill();});});
+ x.fillStyle=C.muted;x.font='10px sans-serif';x.textAlign='center';x.fillText('PageRank (log10) →',W/2,H-6);
+})();
+// tables
+function trow(name,cls,cells){return `<tr><td class="${cls}">${name}</td>`+cells.map(c=>`<td>${c}</td>`).join('')+'</tr>';}
+document.getElementById('tDeg').innerHTML='<tr><th>Degree</th><th>in mean</th><th>in med</th><th>in max</th><th>out mean</th><th>out max</th></tr>'+
+ trow('Licit','lic',[ds.licit.in_mean,ds.licit.in_med,ds.licit.in_max,ds.licit.out_mean,ds.licit.out_max])+
+ trow('Illicit','ill',[ds.illicit.in_mean,ds.illicit.in_med,ds.illicit.in_max,ds.illicit.out_mean,ds.illicit.out_max]);
+function e(v){return v.toExponential(2);}
+document.getElementById('tPr').innerHTML='<tr><th>PageRank</th><th>mean</th><th>p99</th><th>max</th><th>skew</th><th>kurt</th></tr>'+
+ Object.entries(pr).map(([k,o])=>trow(k[0].toUpperCase()+k.slice(1),k==='illicit'?'ill':'lic',[e(o['pagerank_mean']),e(o['pagerank_99%']),e(o['pagerank_max']),o['pagerank_skewness'].toFixed(1),o['pagerank_kurtosis'].toFixed(0)])).join('');
+document.getElementById('examnote').innerHTML='<b>Examiner-ready reading:</b> Both classes are degree-sparse (median in/out ≈ 1). The load-bearing structural asymmetry is the <b>illicit out-degree ceiling of '+ds.illicit.out_max+'</b> — illicit nodes fan money out to very few successors, consistent with layering/peeling behaviour, whereas licit out-degree reaches '+ds.licit.out_max+'. PageRank tells the complementary story: illicit mean centrality is <i>lower</i> than licit ('+e(pr.illicit.pagerank_mean)+' vs '+e(pr.licit.pagerank_mean)+') but far more heavy-tailed (skew '+pr.illicit.pagerank_skewness.toFixed(0)+' vs '+pr.licit.pagerank_skewness.toFixed(0)+') — most illicit nodes are peripheral, a handful are hubs. This is <i>descriptive structure only</i> — it is not part of the τ=43 falsification chain and should not be over-read as a mechanism.';
+</script></body></html>

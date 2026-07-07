@@ -1,0 +1,135 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E · Diagnostic & Falsification — the tau=43 Anomaly</title>
+<style>
+:root{--bg:#0f1420;--panel:#171d2b;--panel2:#1e2536;--line:#2a3346;--txt:#e6ebf5;--muted:#93a0b8;--accent:#5b9dff;--licit:#5b9dff;--illicit:#ff6b6b;--teal:#4dc4c0;--warn:#ffb454;--ok:#4dc4c0;--bad:#ff6b6b;--radius:12px;}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:22px;margin:0 0 2px}.sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);margin-right:6px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.panel h2{font-size:14px;margin:0 0 12px}
+.hyp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}@media(max-width:820px){.hyp{grid-template-columns:1fr}}
+.hcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;border-top:3px solid var(--line)}
+.hcard.rej{border-top-color:var(--bad)}.hcard.sup{border-top-color:var(--ok)}.hcard.def{border-top-color:var(--warn)}
+.hcard .id{font-size:12px;color:var(--muted)}.hcard .name{font-size:14px;font-weight:600;margin:2px 0 6px}
+.verdict{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px;margin-bottom:8px}
+.v-rej{background:rgba(255,107,107,.15);color:#ff8a8a}.v-sup{background:rgba(77,196,192,.15);color:#7fe0dc}.v-def{background:rgba(255,180,84,.15);color:#ffca7a}
+.hcard p{font-size:12px;color:#cdd6e6;margin:6px 0 0}
+canvas{width:100%;display:block}
+.legend{font-size:12px;color:var(--muted);margin-top:8px}.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-weight:500}
+.mono{font-variant-numeric:tabular-nums}
+.flag{background:rgba(255,180,84,.08);border:1px solid var(--warn);border-radius:10px;padding:14px;font-size:12.5px;color:#f0dcc0}.flag b{color:var(--warn)}.flag code{background:#20283a;padding:1px 5px;border-radius:4px;font-size:11.5px}
+.note{background:var(--panel2);border-left:3px solid var(--ok);border-radius:0 8px 8px 0;padding:12px 14px;font-size:12.5px;color:#cdd6e6}.note b{color:var(--ok)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.g2{grid-template-columns:1fr}}
+.pill{font-size:11px;padding:1px 7px;border-radius:20px}.sig{background:rgba(255,107,107,.15);color:#ff8a8a}.sil{background:rgba(147,160,184,.15);color:#aab4c8}.fire{background:rgba(77,196,192,.15);color:#7fe0dc}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.gate{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}.gate h3{font-size:12.5px;margin:0 0 8px;color:var(--txt)}
+.gate .row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid var(--line)}.gate .row:last-child{border-bottom:0}
+.pass{color:#7fe0dc}.failg{color:#ff8a8a}
+.orth{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}@media(max-width:760px){.orth{grid-template-columns:1fr}}
+.orth .c{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px}.orth .c b{color:var(--accent)}
+</style></head><body><div class="wrap">
+<h1>E · Diagnostic &amp; Falsification — the τ=43 Anomaly</h1>
+<div class="sub"><span class="tag">Capstone</span><span class="tag">H1 / H2 / H3</span><span class="tag">Separability (within-τ, across-label)</span><span class="tag">MMD canary (across-τ, within-label)</span> reconciled against <code style="font-size:11px">tda_diagnostic.py</code> + <code style="font-size:11px">label_separability.py</code></div>
+
+<div class="panel"><h2>Falsification structure — what τ=43 is, and is not</h2>
+<div class="hyp">
+ <div class="hcard rej"><div class="id">H1</div><div class="name">Representational / geometric collapse</div><span class="verdict v-rej">REJECTED</span>
+   <p>Two independent falsifiers. <b>(a) Within-τ separability holds at τ=43:</b> propagated features separable in <b>10/10</b> seeds, raw in <b>8/10</b> (perm p≈0.02 — significant despite N=24). <b>(b) The all-node MMD canary is SILENT</b> at the collapse (median Z=0.05). The manifold does not move and the 24 survivors stay distinguishable from licit → <b>NOT_BROADCAST_BIAS</b>.</p></div>
+ <div class="hcard sup"><div class="id">H2</div><div class="name">Label-prior / prevalence collapse</div><span class="verdict v-sup">SUPPORTED</span>
+   <p>Illicit count crashes <b>239 → 24</b> at τ42→43 while separability survives. The classifier failure localises to <b>head-level class imbalance</b>, not the features. This is the load-bearing positive.</p></div>
+ <div class="hcard def"><div class="id">H3</div><div class="name">Concept drift / subpopulation shift</div><span class="verdict v-def">PARTLY SUPPORTED · NOT ISOLATED</span>
+   <p><b>Revised from source.</b> The <i>illicit-only</i> canary <b>fires</b> at τ42→43 (median Z=<b>6.17</b>, 80% of seeds, perm p≈0): a real class-conditional shift — the survivors are a distinct archetype. But it is confined to the illicit cloud (all-node arm silent) and cannot be adjudicated as true drift vs. survivorship: the PH arm was <b>deferred because N=24 is underpowered</b> (needs ~300 pts), not because the signal is absent.</p></div>
+</div></div>
+
+<div class="panel"><h2>Which verdict is correct? The recorded "Clean World" is superseded</h2>
+<p style="font-size:12.5px;color:#cdd6e6;margin:0 0 10px">At the shock transition <b>T*=τ42→43</b>, the two source files disagree on <i>one gate</i>. <code style="font-size:11px">tda_diagnostic.py</code> requires the illicit canary to also be the <b>single largest</b> illicit transition (rank-1) before it "fires". <code style="font-size:11px">label_separability.py::corrected_canary_verdict</code> demotes rank-1 to "a DESCRIPTOR, not the fire/silent switch — the rank-1 gate belongs in the PH arm." Everything below is measured; only the gate differs.</p>
+<div class="two">
+ <div class="gate"><h3>All-node canary (Base) — A</h3><div id="gateA"></div></div>
+ <div class="gate"><h3>Illicit-only canary (ClassCond) — B</h3><div id="gateB"></div></div>
+</div>
+<div class="orth" id="verdicts"></div>
+</div>
+
+<div class="panel"><h2>Label-conditional separability across time (within-τ, across-label)</h2>
+ <canvas id="cSep" height="320"></canvas>
+ <div class="legend"><span class="dot" style="background:var(--illicit)"></span>Raw sep-fraction&nbsp;&nbsp;<span class="dot" style="background:var(--teal)"></span>Propagated sep-fraction&nbsp;&nbsp;<span class="dot" style="background:var(--muted)"></span>n_illicit (right axis) — fraction of 10 seeds where illicit vs licit is separable (perm p&lt;0.05, N_PERM=1000, continuity-corrected)</div>
+</div>
+
+<div class="g2">
+ <div class="panel"><h2>Zoom: τ=41–45 — read positives, not nulls</h2><table id="tSep"></table>
+   <div class="legend"><b style="color:var(--teal)">τ=43 is a valid positive</b> (separable, p≈0.02) — a significant result under low N is trustworthy (low power inflates false <i>negatives</i>). <b style="color:var(--warn)">τ≥44 non-significant cells are underpowered/inconclusive</b> (n&lt;30), <u>not</u> "separability collapsed". <code style="font-size:11px">label_separability.py</code> flags this explicitly.</div></div>
+ <div class="panel"><h2>MMD canary — across-τ, within-label (raw feat, Euclid)</h2><canvas id="cMmd" height="200"></canvas>
+   <div class="legend" id="mmdleg"></div></div>
+</div>
+
+<div class="panel"><h2>Falsification log — recorded verdicts (note: decision_matrix row is the superseded gate)</h2><table id="tFals"></table></div>
+
+<div class="flag" id="flag"></div>
+<div class="note" style="margin-top:16px" id="examnote"></div>
+</div>
+<script>
+const D={"separability": {"Raw": {"tau": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 47, 48, 49], "sep_frac": [0.5, 0.9, 0.0, 1.0, 0.3, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8, 0.5, 0.1, 1.0, 1.0, 1.0], "mmd2": [0.03018, 0.05897, 0.01177, 0.02382, 0.05217, 0.09789, 0.15097, 0.12714, 0.06012, 0.1439, 0.07731, 0.16669, 0.07964, 0.11137, 0.11149, 0.07548, 0.11282, 0.12147, 0.13753, 0.04526, 0.04058, 0.16038, 0.07927, 0.07941, 0.07815, 0.02921, 0.09377, 0.17565, 0.06586, 0.12708, 0.05431, 0.04499, 0.08528, 0.06841, 0.06799, 0.07744, 0.07357, 0.10466, 0.1378, 0.07839, 0.06267, 0.05599, 0.02595, 0.01162, 0.00055, 0.05197, 0.04376, 0.0914], "perm_p": [0.1513, 0.0314, 0.2762, 0.0102, 0.1056, 0.3246, 0.001, 0.001, 0.001, 0.001, 0.001, 0.0012, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.0238, 0.1102, 0.4873, 0.002, 0.001, 0.001], "n_ill": [17, 18, 11, 30, 8, 5, 102, 67, 248, 18, 131, 16, 291, 43, 147, 128, 99, 52, 80, 260, 100, 158, 53, 137, 118, 96, 24, 85, 329, 83, 106, 342, 23, 37, 182, 33, 40, 111, 81, 112, 116, 239, 24, 24, 5, 22, 36, 56]}, "Prop_k1_Dir0": {"tau": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 47, 48, 49], "sep_frac": [0.8, 0.9, 0.0, 1.0, 0.6, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.5, 0.0, 1.0, 1.0, 1.0], "mmd2": [0.03498, 0.06831, 0.01423, 0.02779, 0.05691, 0.10189, 0.1441, 0.12192, 0.05195, 0.13598, 0.07143, 0.17173, 0.07541, 0.11252, 0.10629, 0.06951, 0.10564, 0.12222, 0.13765, 0.04247, 0.03877, 0.15316, 0.09052, 0.09185, 0.07814, 0.02924, 0.09037, 0.16994, 0.071, 0.1309, 0.05471, 0.04402, 0.07876, 0.07189, 0.06596, 0.12419, 0.10658, 0.10876, 0.15015, 0.06947, 0.0576, 0.05106, 0.02514, 0.00995, 0.00342, 0.06329, 0.04989, 0.0995], "perm_p": [0.1188, 0.0117, 0.2318, 0.003, 0.0776, 0.3357, 0.001, 0.001, 0.001, 0.001, 0.001, 0.0012, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.0156, 0.1136, 0.4774, 0.0012, 0.001, 0.001], "n_ill": [17, 18, 11, 30, 8, 5, 102, 67, 248, 18, 131, 16, 291, 43, 147, 128, 99, 52, 80, 260, 100, 158, 53, 137, 118, 96, 24, 85, 329, 83, 106, 342, 23, 37, 182, 33, 40, 111, 81, 112, 116, 239, 24, 24, 5, 22, 36, 56]}}, "topo_mmd": {"Base": {"tau": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "mmd2": [0.00508, 0.00893, 0.02045, 0.01021, 0.02484, 0.02411, 0.01028, 0.00968, 0.00785, 0.00675, 0.01057, 0.01304, 0.00971, 0.00767, 0.00143, 0.0156, 0.00979, 0.01336, 0.00635, 0.00659, 0.0131, 0.00481, 0.00811, 0.0199, 0.00368, 0.00729, 0.00743, 0.00507, 0.00566, 0.00844, 0.00543, 0.00938, 0.00929, 0.00475, 0.00662, 0.00659, 0.00676, 0.01382, 0.01532, 0.01744, 0.00223, 0.00897, 0.01414, 0.00989, 0.02355, 0.01507, 0.00323, 0.00864], "rank43": 10, "n": 48, "top": [[5, 0.02484], [6, 0.02411], [45, 0.02355]]}, "ClassCond_Illicit": {"tau": [7, 8, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 48], "mmd2": [0.00478, 0.02149, 0.00414, 0.00294, 0.00475, 0.04551, 0.01233, 0.00265, 0.0019, 0.00225, 0.01053, 0.02757, 0.08449, 0.1598, 0.01736, 0.01987, 0.02184, 0.15508, 0.14194, 0.05302, 0.02393, 0.01936, 0.01323, 0.01487, 0.01672, 0.0058, 0.00993, 0.02169, 0.02977, 0.10793, -0.0057, 0.03302], "rank43": 32, "n": 32, "top": [[24, 0.1598], [28, 0.15508], [29, 0.14194]]}}, "falsification": [{"Sweep": "TDA: MMD Canary RawFeat Euclid tau=1-49", "hypothesis": "MMD_canary_Base", "statistic_name": "median_Z_mmd", "statistic_value": 0.0544751249579803, "threshold": 3.0, "seed_fraction": 0.0, "verdict": "SILENT"}, {"Sweep": "TDA: MMD Canary RawFeat Euclid tau=1-49", "hypothesis": "MMD_canary_ClassCond_Illicit", "statistic_name": "median_Z_mmd", "statistic_value": 6.166200439374233, "threshold": 3.0, "seed_fraction": 0.8, "verdict": "SILENT"}, {"Sweep": "TDA: MMD Canary RawFeat Euclid tau=1-49", "hypothesis": "MMD_canary_ClassCond_Illicit_permtest", "statistic_name": "permutation_p", "statistic_value": 0.0, "threshold": 0.05, "seed_fraction": null, "verdict": "SIGNIFICANT"}, {"Sweep": "TDA: MMD Canary RawFeat Euclid tau=1-49", "hypothesis": "decision_matrix", "statistic_name": "world", "statistic_value": null, "threshold": null, "seed_fraction": null, "verdict": "A\u2717B\u2717: Clean World \u03b3. \u03c4=43 is a label-prevalence event only \u2014 no geometric correlate at either level. Skip PH install. Broadcast-bias thesis confirmed geometrically."}, {"Sweep": "TDA: MMD Canary RawFeat Euclid tau=1-49", "hypothesis": "H3", "statistic_name": "shuffle_null", "statistic_value": null, "threshold": 0.01, "seed_fraction": null, "verdict": "DEFERRED: needs PH Wasserstein matrix"}, {"Sweep": "BB: Label-Cond Separability Raw-vs-Prop", "hypothesis": "broadcast_bias_2x2", "statistic_name": "raw_sep1_prop_sep1", "statistic_value": 1.0, "threshold": 0.05, "seed_fraction": 0.8, "verdict": "NOT_BROADCAST_BIAS: both raw and prop separable at tau=43. The representation survives propagation; the failure is class imbalance at the classifier head. Soften the broadcast-bias framing to 'head-level imbalance' rather than 'representational collapse'."}], "canary_eval": {"Base": {"mmd": 0.00897, "medZ": 0.05, "fracZ": 0.0, "fracR1": 0.0, "meanRank": 23.5, "nNull": 43, "topTau": 6, "topCnt": 4}, "ClassCond_Illicit": {"mmd": 0.10793, "medZ": 6.17, "fracZ": 0.8, "fracR1": 0.0, "meanRank": 3.9, "nNull": 28, "topTau": 24, "topCnt": 6, "permP": 0.0}, "T_star": "42\u219243"}};
+const C={raw:'#ff6b6b',prop:'#4dc4c0',muted:'#93a0b8',line:'#2a3346',warn:'#ffb454',licit:'#5b9dff'};
+const EV=D.canary_eval, B=EV.Base, CC=EV.ClassCond_Illicit;
+function dpi(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d');x.scale(d,d);return[x,r.width,r.height];}
+const S=D.separability, RAW=S['Raw'], PROP=S['Prop_k1_Dir0'];
+// gate cards
+function gate(el,o,isB){
+ const rows=[['median Z ≥ 3.0', o.medZ, o.medZ>=3],
+  ['seeds Z≥3 ≥ 80%', (o.fracZ*100)+'%', o.fracZ>=0.8],
+  ['rank-1 among illicit txns', o.fracR1*100+'%'+' (τ'+o.topTau+'→'+(o.topTau+1)+' wins)', o.fracR1>=0.8]];
+ if(isB)rows.push(['perm p ≤ 0.05', o.permP.toFixed(3), o.permP<=0.05]);
+ el.innerHTML=rows.map(r=>`<div class="row"><span>${r[0]}</span><span class="${r[2]?'pass':'failg'}">${r[1]} ${r[2]?'✓':'✗'}</span></div>`).join('')
+  +`<div class="row" style="margin-top:4px"><span>mean rank of T*</span><span class="mono">${o.meanRank}/${o.nNull}</span></div>`;
+}
+gate(document.getElementById('gateA'),B,false);
+gate(document.getElementById('gateB'),CC,true);
+document.getElementById('verdicts').innerHTML=
+ `<div class="c"><b>Recorded gate (tda_diagnostic)</b> <span class="pill sil">A✗ B✗ · SILENT</span><br>B fails <u>only</u> the rank-1 gate (τ24→25 burst is the largest illicit transition, so T* ranks ~${CC.meanRank}). Logged as "Clean World γ — label-prevalence event only, no geometric correlate." <b>Superseded.</b></div>`+
+ `<div class="c"><b>Corrected gate (significance-only)</b> <span class="pill sil">A✗</span> <span class="pill fire">B✓ · FIRES</span><br>Z=${CC.medZ}, ${CC.fracZ*100}% seeds, p≈0 all clear. World <b>A✗B✓</b>: real shift in the illicit subpopulation, diluted in the full cloud. Skip PH because N=24 is underpowered — not because B is silent.</div>`;
+// separability chart
+(function(){const[x,W,Ht]=dpi(document.getElementById('cSep'));const tau=RAW.tau,n=tau.length,padL=40,padR=44,padB=26,padT=12;
+ const px=i=>padL+i*((W-padL-padR)/(n-1)),py=v=>padT+(1-v)*(Ht-padT-padB);
+ const nmax=Math.max(...RAW.n_ill),pyN=v=>padT+(1-v/nmax)*(Ht-padT-padB);
+ x.strokeStyle=C.line;x.fillStyle=C.muted;x.font='10px sans-serif';
+ for(let g=0;g<=4;g++){const y=py(g/4);x.beginPath();x.moveTo(padL,y);x.lineTo(W-padR,y);x.stroke();x.textAlign='right';x.fillText((g/4).toFixed(2),padL-5,y+3);x.textAlign='left';x.fillText(Math.round(nmax*g/4),W-padR+5,y+3);}
+ const xi=px(tau.indexOf(43));x.strokeStyle=C.warn;x.globalAlpha=.4;x.setLineDash([4,4]);x.beginPath();x.moveTo(xi,padT);x.lineTo(xi,Ht-padB);x.stroke();x.setLineDash([]);x.globalAlpha=1;x.fillStyle=C.warn;x.textAlign='center';x.fillText('τ=43',xi,padT+9);
+ x.fillStyle='rgba(147,160,184,.25)';RAW.n_ill.forEach((v,i)=>{const X=px(i);x.fillRect(X-2,pyN(v),4,(Ht-padB)-pyN(v));});
+ function line(arr,col){x.strokeStyle=col;x.lineWidth=2;x.beginPath();arr.forEach((v,i)=>{const X=px(i),Y=py(v);i?x.lineTo(X,Y):x.moveTo(X,Y);});x.stroke();}
+ line(RAW.sep_frac,C.raw);line(PROP.sep_frac,C.prop);x.lineWidth=1;
+ x.fillStyle=C.muted;x.textAlign='center';for(let i=0;i<n;i+=6)x.fillText('τ'+tau[i],px(i),Ht-8);
+})();
+// zoom table
+(function(){let rows='<tr><th>τ</th><th>n_ill</th><th>Raw sep</th><th>Raw p</th><th>Prop sep</th><th>Prop p</th><th>power</th></tr>';
+ [41,42,43,44,45].forEach(t=>{const ir=RAW.tau.indexOf(t);const lc=RAW.n_ill[ir]<30;
+  rows+=`<tr class="mono"><td>${t}${t===43?' ◀':''}</td><td>${RAW.n_ill[ir]}</td><td style="color:#ff8a8a">${RAW.sep_frac[ir].toFixed(2)}</td><td>${RAW.perm_p[ir].toFixed(3)}</td><td style="color:#7fe0dc">${PROP.sep_frac[ir].toFixed(2)}</td><td>${PROP.perm_p[ir].toFixed(3)}</td><td style="color:${lc?'#ffca7a':'#7fe0dc'}">${lc?'low':'ok'}</td></tr>`;});
+ document.getElementById('tSep').innerHTML=rows;})();
+// MMD canary chart
+(function(){const[x,W,Ht]=dpi(document.getElementById('cMmd'));const BB=D.topo_mmd.Base,CCm=D.topo_mmd.ClassCond_Illicit;
+ const tau=BB.tau,n=tau.length,padL=40,padB=22,padT=10;
+ const all=BB.mmd2.concat(CCm.mmd2).filter(v=>v!=null);const mx=Math.max(...all),mn=Math.min(0,...all);
+ const px=i=>padL+i*((W-padL-8)/(n-1)),py=v=>padT+(1-(v-mn)/(mx-mn))*(Ht-padT-padB);
+ x.strokeStyle=C.line;x.beginPath();x.moveTo(padL,py(0));x.lineTo(W-8,py(0));x.stroke();
+ // shade GUARD band 41-44
+ const gx0=px(tau.indexOf(41)),gx1=px(tau.indexOf(44));x.fillStyle='rgba(255,180,84,.07)';x.fillRect(gx0,padT,gx1-gx0,Ht-padT-padB);
+ // T* marker at tau=42 (42->43)
+ const xi=px(tau.indexOf(42));x.strokeStyle=C.warn;x.globalAlpha=.5;x.setLineDash([4,4]);x.beginPath();x.moveTo(xi,padT);x.lineTo(xi,Ht-padB);x.stroke();x.setLineDash([]);x.globalAlpha=1;x.fillStyle=C.warn;x.font='9px sans-serif';x.textAlign='center';x.fillText('T*=42→43',xi,padT+8);
+ function line(arr,col){x.strokeStyle=col;x.lineWidth=1.6;x.beginPath();let st=false;arr.forEach((v,i)=>{if(v==null)return;const X=px(i),Y=py(v);st?x.lineTo(X,Y):x.moveTo(X,Y);st=true;});x.stroke();}
+ line(BB.mmd2,C.licit);line(CCm.mmd2,C.raw);x.lineWidth=1;
+ x.fillStyle=C.muted;x.font='10px sans-serif';x.textAlign='center';for(let i=0;i<n;i+=8)x.fillText('τ'+tau[i],px(i),Ht-6);
+ document.getElementById('mmdleg').innerHTML=`<span class="dot" style="background:${C.licit}"></span>All-node MMD (silent at T*, Z=${B.medZ})&nbsp;&nbsp;<span class="dot" style="background:${C.raw}"></span>Illicit-only MMD (<b>fires</b> at T*, Z=${CC.medZ})&nbsp; · shaded = GUARD band {41–44} excluded from the null. Illicit peaks are the bursts (τ24→25, τ28→29), which is why T* isn't rank-1.`;
+})();
+// falsification table
+(function(){let rows='<tr><th>Hypothesis / test</th><th>Statistic</th><th>Value</th><th>Thr.</th><th>Verdict</th></tr>';
+ D.falsification.forEach(r=>{const val=(r.statistic_value==null)?'—':(+r.statistic_value).toPrecision(3);
+  const shortv=(r.verdict||'').length>58?r.verdict.slice(0,56)+'…':r.verdict;
+  const pill=/SIGNIFICANT/.test(r.verdict)?'<span class="pill sig">SIGNIFICANT</span>':/SILENT/.test(r.verdict)?'<span class="pill sil">SILENT</span>':'';
+  const sup=/Clean World/.test(r.verdict)?' <span class="pill sil" title="superseded by corrected gate">SUPERSEDED</span>':'';
+  rows+=`<tr><td>${r.hypothesis}</td><td>${r.statistic_name}</td><td class="mono">${val}</td><td class="mono">${r.threshold==null?'—':r.threshold}</td><td>${pill||shortv}${sup}</td></tr>`;});
+ document.getElementById('tFals').innerHTML=rows;})();
+// flag: MMD reconciliation, corrected
+document.getElementById('flag').innerHTML='⚠ <b>MMD reconciliation (three answers, so always name which).</b> "Series-max MMD, rank 1/48" lives in <code>eda_drift.csv</code> and is the <b>τ43→44 recovery</b> transition — whole population, no fixed-M, no significance test. The <b>canary tests the collapse, T*=τ42→43</b>, on fixed-M clouds with a permutation test: the <b>all-node</b> arm is silent there (Z='+B.medZ+', mean rank '+B.meanRank+'/'+B.nNull+'), the <b>illicit-only</b> arm fires (Z='+CC.medZ+', p≈0) but ranks ~'+CC.meanRank+' because the τ24→25 burst is #1. τ43→44 sits <i>inside</i> the GUARD band {41–44} and is never a canary test point. So "which MMD is biggest at τ=43" has no single answer — specify cloud (all-node vs illicit), transition (42→43 collapse vs 43→44 recovery), and gate (significance vs rank-1) every time.';
+document.getElementById('examnote').innerHTML='<b>The defense, in three orthogonal legs (say all three — do not collapse to "clean world"):</b> (1) <b>Prevalence</b> — illicit count 239→24 at τ42→43 (H2). (2) <b>Representation intact</b> — the 24 survivors stay separable from licit within τ=43 (prop 10/10, p≈0.02) and the all-node manifold does not move (canary silent, Z=0.05), so this is <i>not</i> a representational collapse (H1 rejected). (3) <b>Subpopulation shift</b> — the illicit-only canary genuinely fires across τ42→43 (Z=6.17, p≈0): who the illicit nodes <i>are</i> changes sharply, consistent with survivorship, but whether it is true concept drift is <b>unresolved</b> because the PH arm (H3\u2019s proper test) is underpowered at N=24 and deferred. The separability and canary answer <i>different</i> questions — across-label vs across-time — which is why both can hold at once.';
+</script></body></html>
