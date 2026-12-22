@@ -9,13 +9,13 @@ We evaluated Exponential Decay across three decay rates:
 
 ### 1. The XGBoost Amplification
 
-XGBoost is intrinsically a purely tabular, node-level classifier. However, by providing it with exponentially decayed multiscale graph features, we observe a significant amplification in its temporal robustness.
+XGBoost is intrinsically a purely tabular, node-level classifier. However, by weighting its training samples with exponential time decay (same original 165 features), we observe better temporal robustness (one seed).
 
 | Configuration | Baseline WF Macro F1 | Decay WF Macro F1 | Best $\lambda$ |
 |---|---|---|---|
 | **XGBoost** | $0.634$ | **$0.674$** | **$0.50$** |
 
-*   **Insight**: XGBoost heavily benefits from *fast* decay ($\lambda=0.50$). Because tabular trees greedily split on the most informative features, providing rapidly decaying topological embeddings allows the model to leverage recent neighborhood structures without being anchored to the obsolete Pre-Shock ($\tau \le 42$) topologies. The fast decay acts as an explicit regularizer against the Topological Recovery Trap.
+*   **Insight**: XGBoost heavily benefits from *fast* decay ($\lambda=0.50$). Because tabular trees greedily split on the most informative features, weighting recent samples more heavily lets the model lean on recent structure without being anchored to the obsolete Pre-Shock ($\tau \le 42$) topologies. The fast decay acts as an explicit regularizer against the Topological Recovery Trap.
 
 ### 2. SGC: A New Graph Champion Emerges
 
@@ -48,7 +48,7 @@ To understand how the models survive and recover from the shutdown shock, the ta
 | **$\tau=49$** | **Recovery** | $0.5063$ | $0.7255$ | $0.7273$ | **$0.7826$** |
 | **Mean** | **Post-Shock ($\tau \ge 44$)** | $0.1754$ | $0.2925$ | $0.3931$ | **$0.5036$** |
 
-* **Shock Survival ($\tau=43$)**: Standard models (WF Champion SGC and XGBoost WF) collapse entirely to $0.0000$ Macro F1 immediately after the shock. Augmenting the feature representations with exponential decay keeps both models active, with XGBoost + decay leading at $0.1538$ Macro F1 and Decay Champion SGC achieving $0.1176$ Macro F1.
+* **Shock Survival ($\tau=43$)**: Standard models (WF Champion SGC and XGBoost WF) collapse entirely to $0.0000$ Macro F1 immediately after the shock. Weighting training samples with exponential decay keeps both models active, with XGBoost + decay leading at $0.1538$ Macro F1 and Decay Champion SGC achieving $0.1176$ Macro F1.
 * **Rapid Recovery**: Decaying obsolete topologies allows the graph configurations to unlearn stale patterns. Decay Champion SGC rebounds to $0.4000$ Macro F1 at $\tau=46$ (matching the base XGBoost), whereas the non-decay WF Champion SGC remains frozen at $0.0000$ F1 until $\tau=48$.
 
 ### Conclusion

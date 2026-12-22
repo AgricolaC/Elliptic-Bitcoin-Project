@@ -90,16 +90,25 @@ The temporal signature in the drift table above corroborates this: the largest g
 
 ### H3 (partly supported): Subpopulation composition shift
 
-The illicit-*conditional* MMD (measured only over the illicit cloud, not the whole population) fires with **median Z = 6.17** and permutation **p ≈ 0** — a real, statistically significant shift confined to the illicit subpopulation, invisible to the whole-cloud metrics that falsified H1. PCA shows the illicit centroid drifting from **−2.69 to −0.59** with standard deviation compressed to **0.08** — the 24 τ=43 nodes form a single tight behavioural archetype, dissolved among licit neighbours in t-SNE.
+The illicit-*conditional* MMD (measured only over the illicit cloud, not the whole population) gives **median Z = 6.17** (threshold 3.0) and permutation **p < 0.001** for τ=42→43 — a statistically significant shift in the illicit subpopulation that the whole-cloud metrics used for H1 do not show. **Gate change, stated plainly:** the original decision rule also required this transition to rank 1st. It ranks 4th of 32 (behind τ=24, 28 and 29), so the raw log records `SILENT`; the verdict here comes from a later re-scoring without the rank condition, so read H3 as exploratory. PCA shows the illicit centroid drifting from **−2.69 to −0.59** with standard deviation compressed to **0.08** — the 24 τ=43 nodes form a single tight behavioural archetype, dissolved among licit neighbours in t-SNE.
 
 The composition shift is real. What we cannot resolve is whether it reflects **survivorship bias** (a differential-inclusion selection effect on which illicit behaviours get labeled) or **genuine concept drift** (the illicit behavioural distribution itself changing), because we only measured covariate shift $P(X)$, not $P(Y\mid X)$, and the persistent-homology arm that would distinguish them was never executed — N=24 is underpowered for that test. (Elliptic nodes are distinct per-timestep transactions with no cross-temporal edges, so nothing literally "survives" across steps in a structural sense — the τ=43 population is differently *composed*, not a thinned residue of τ=42's.)
+
+### At a glance: hypothesised, established, unresolved
+
+| Hypothesised | What the experiments show | Unresolved |
+|---|---|---|
+| H1: representation collapse | Not supported at one hop: the classes stay separable at τ=43 in this setup | Deeper propagation (K>1) was not tested |
+| H2: prevalence collapse | Supported: labelled illicit nodes fall from 239 to 24 (measured), while whole-graph drift stays quiet | No intervention isolates prevalence as the cause |
+| H3: composition shift | Exploratory: median Z = 6.17, permutation p < 0.001, but 4th of 32 transitions, so the original rule logged `SILENT` | Survivorship bias versus concept drift |
+| Decay speeds recovery | Exploratory: at λ=0.50, recovery F1 rises in 17 of 18 graph configurations and in XGBoost, one seed each | Repeat over several seeds, with λ chosen on earlier steps |
 
 ### Verdict: Two Orthogonal Events, Not One Cause
 
 The picture decomposes into two orthogonal events on different clouds:
 
 - **Event A (τ=42→43)** — an illicit-class prevalence collapse (H2) plus a real subpopulation shift (H3), both invisible in whole-cloud metrics because the 24 illicit nodes are under 0.5% of the population.
-- **Event B (τ=43→44)** — a network-wide majority reorganisation (the series-maximum MMD), invisible in illicit-only metrics because the same 24 illicit nodes persist unchanged into τ=44.
+- **Event B (τ=43→44)** — a network-wide majority reorganisation (the series-maximum MMD), invisible in illicit-only metrics where the labelled illicit count stays at 24 (different transactions at each step).
 
 Together they explain the collapse without invoking representational failure: the classifier head is starved of minority examples (H2) that are themselves behaviourally atypical (H3), while the majority network reorganizes on a separate, later timescale (Event B) that graph models mistake for part of the same shock.
 
@@ -128,16 +137,26 @@ Walk-forward (retrain on all steps $< \tau$, evaluate at $\tau$, report Macro-F1
 
 ### Exponential Temporal Decay — mitigating structural overfitting
 
-The pathology behind the Graph Recovery Trap is **stale geometry in the training window**: a walk-forward model trained on all history equally weights pre-shock motifs that no longer represent current illicit behavior. We introduce exponential decay on the per-sample loss weight, $w_t = \lambda^{\tau - t}$, so more recent topology dominates training.
+The pathology behind the Graph Recovery Trap is **stale geometry in the training window**: a walk-forward model trained on all history equally weights pre-shock motifs that no longer represent current illicit behavior. We introduce exponential decay on the per-sample loss weight, $w_t = e^{-\lambda(\tau - t)}$ (larger λ forgets faster), so more recent topology dominates training.
 
 | Configuration | Baseline WF Macro-F1 | + Decay WF Macro-F1 | Best λ |
 |---|:---:|:---:|:---:|
-| XGBoost (decayed multiscale graph features) | 0.634 | **0.674** | 0.50 |
+| XGBoost (original 165 features, time-weighted samples) | 0.634 | **0.674** | 0.50 |
 | SGC K=2, Dir=T, Topo=late | 0.437 | **0.527** | 0.25 |
 | SGC K=2, Dir=T, Topo=None | 0.442 | 0.501 | 0.25 |
 | SGC K=3, Dir=F, Topo=late | 0.472 | 0.490 | 0.50 |
 
-Decay pushes the overall benchmark ceiling to **0.674 Macro-F1** (XGBoost + decayed multiscale graph features, λ=0.50) and crowns a new best *pure-graph* configuration at **0.527 Macro-F1** (directed SGC K=2 with late topology injection, λ=0.25) — surpassing the previous non-decayed graph champion (0.489). Fast decay (λ=0.50) suits XGBoost, which greedily splits on the freshest available signal; medium decay (λ=0.25) suits the directed, late-topology SGC variant, which otherwise overfits to exact directed-path structure. At τ=43 itself, decay keeps both families weakly active (XGBoost+decay: 0.154 vs. 0.000 undecayed; decay-champion SGC: 0.118 vs. 0.000), and both recover materially faster through τ=44–49.
+Decay pushes the overall benchmark ceiling to **0.674 Macro-F1** (XGBoost on the original 165 features with time-weighted samples, λ=0.50) and crowns a new best *pure-graph* configuration at **0.527 Macro-F1** (directed SGC K=2 with late topology injection, λ=0.25) — surpassing the previous non-decayed graph champion (0.489). Fast decay (λ=0.50) suits XGBoost, which greedily splits on the freshest available signal; medium decay (λ=0.25) suits the directed, late-topology SGC variant, which otherwise overfits to exact directed-path structure. At τ=43 itself, decay keeps both families weakly active (XGBoost+decay: 0.154 vs. 0.000 undecayed; decay-champion SGC: 0.118 vs. 0.000), and both recover materially faster through τ=44–49.
+
+**Across all configurations, at a fixed λ.** The table above picks the best λ per model on the evaluation steps, which flatters the gain. Holding λ fixed for all 18 graph configurations gives:
+
+| Fixed λ | Graph configs with higher WF Macro-F1 | Graph configs with higher recovery F1 (pooled, τ=44–49) | Median recovery change | XGBoost WF Macro-F1 (0.634 undecayed) |
+|:---:|:---:|:---:|:---:|:---:|
+| 0.05 | 10 / 18 | 12 / 18 | +0.017 | 0.663 |
+| 0.25 | 13 / 18 | 13 / 18 | +0.075 | 0.643 |
+| 0.50 | 14 / 18 | **17 / 18** | **+0.117** | 0.674 |
+
+Decay therefore helps recovery for most graph models as well as XGBoost. The exceptions matter: the best undecayed graph model (K=2, Dir=F, Topo=early) falls from 0.489 to 0.465 overall. All decay runs use one seed (42).
 
 ### PCA as a Geometric Regularizer for Deep Neighborhoods
 
@@ -328,9 +347,11 @@ Stated explicitly so the project's claims aren't over-read:
 - **Broadcast bias is ruled out only at one hop.** The separability test that falsifies it uses K=1 propagation; deeper multi-layer stacks were not tested for representational smearing.
 - **The shock step is statistically thin.** Only ~24 labeled illicit nodes exist at τ=43; separability tests and Macro-F1 there are flagged low-confidence and should not be over-interpreted as a single reliable number.
 - **Limited seeds, no significance testing.** Most grid configurations ran 2–3 seeds (some single-seed); small Macro-F1 gaps (~0.01) should not be treated as reliable rankings.
+- **Decay results are exploratory.** One seed per run, and the best λ per model was chosen on the evaluation steps; see the fixed-λ table in Section 4.
+- **The 10 separability seeds are not independent samples.** Each redraws the matched licit nodes against the same 24 illicit nodes, so 10/10 shows stability to that draw, not ten replications.
 - **Evaluation ignores the unlabeled majority.** ~75% of nodes are `unknown` and excluded from loss/metrics, yet they participate in neighborhood features and message passing; reported performance characterizes only the labeled subgraph.
 - **Discrete-snapshot scope.** All models operate on 49 discrete snapshots. Continuous-time approaches (TGN, EvolveGCN) were considered but not implemented — see `source/reporting/results/conclusion.md` for the full future-work discussion.
-- **Drift metrics are unconditional.** Covariate drift is measured over all nodes, not class-conditional on illicit status, so it evidences whole-network reorganization rather than illicit-specific migration.
+- **The main drift metrics are unconditional.** Apart from the illicit-only canary in Section 2, covariate drift is measured over all nodes, not class-conditional on illicit status, so it evidences whole-network reorganization rather than illicit-specific migration.
 - **LSTM/EMA temporal-memory heads** (`source/models/temporal_head.py`, `source/evaluation/temporal_validation.py`) are retained in the codebase but superseded by the SGC-ablation framing described here; an earlier project phase falsified a narrower "broadcast graph-level fusion" variant of them (see `results/falsification_log.csv`), which does not generalize to a claim that temporal memory is never useful — see `conclusion.md` for scoped future work (per-node temporal state, attention over histories).
 
 ---
@@ -345,6 +366,6 @@ Stated explicitly so the project's claims aren't over-read:
 | **Composition Shift** | The τ=43 labelled illicit population is a differently-composed set of nodes, not a thinned residue of τ=42's population — Elliptic has no cross-temporal node identity, so nothing literally "survives" across steps. Distinguishes H3 from "survivorship" in the literal, structural sense. |
 | **Broadcast Bias** | Neighborhood aggregation homogenizing minority-class embeddings toward the majority. Falsified at τ=43 (H1; K=1 propagation improves separability, not degrades it). |
 | **Graph Recovery Trap** | A graph model achieves near SOTA pre-shock performance while remaining structurally tethered to obsolete micro-motifs, causing it to underperform in the post-shock recovery regime relative to tabular models. |
-| **Temporal Decay** | Exponential sample re-weighting $w_t = \lambda^{\tau-t}$ applied during WF training to down-weight stale historical topology. |
+| **Temporal Decay** | Exponential sample re-weighting $w_t = e^{-\lambda(\tau-t)}$ applied during WF training to down-weight stale historical topology. |
 | **ε-Fallback** | When the threshold-calibration step has fewer than ε=10 illicit nodes, calibration falls back to a local-quantile estimator to avoid noise-driven miscalibration. |
 | **Intrinsic Dimensionality** | A proxy for information diversity in node embeddings, estimated via two-NN methods; collapses under oversmoothing. |
