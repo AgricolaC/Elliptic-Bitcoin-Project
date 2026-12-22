@@ -101,7 +101,7 @@ The composition shift is real. What we cannot resolve is whether it reflects **s
 | H1: representation collapse | Not supported at one hop: the classes stay separable at τ=43 in this setup | Deeper propagation (K>1) was not tested |
 | H2: prevalence collapse | Supported: labelled illicit nodes fall from 239 to 24 (measured), while whole-graph drift stays quiet | No intervention isolates prevalence as the cause |
 | H3: composition shift | Exploratory: median Z = 6.17, permutation p < 0.001, but 4th of 32 transitions, so the original rule logged `SILENT` | Survivorship bias versus concept drift |
-| Decay speeds recovery | Exploratory: at λ=0.50, recovery F1 rises in 17 of 18 graph configurations and in XGBoost, one seed each | Repeat over several seeds, with λ chosen on earlier steps |
+| Decay speeds recovery | Exploratory: at λ=0.50, recovery F1 rises in 17 of 18 graph configurations and in XGBoost, one seed each; XGBoost's pooled recovery PR-AUC falls | Repeat over several seeds, with λ chosen on earlier steps |
 
 ### Verdict: Two Orthogonal Events, Not One Cause
 
@@ -157,6 +157,15 @@ Decay pushes the overall benchmark ceiling to **0.674 Macro-F1** (XGBoost on the
 | 0.50 | 14 / 18 | **17 / 18** | **+0.117** | 0.674 |
 
 Decay therefore helps recovery for most graph models as well as XGBoost. The exceptions matter: the best undecayed graph model (K=2, Dir=F, Topo=early) falls from 0.489 to 0.465 overall. All decay runs use one seed (42).
+
+**F1 and PR-AUC disagree for XGBoost.** Over the pooled recovery steps (τ=44–49):
+
+| Model | Recovery F1, undecayed → λ=0.50 | Recovery PR-AUC, undecayed → λ=0.50 |
+|---|:---:|:---:|
+| XGBoost | 0.472 → **0.604** | **0.534** → 0.408 |
+| Graph configs (median of 18) | 0.228 → **0.329** | 0.077 → **0.134** |
+
+XGBoost's pooled recovery PR-AUC is lower at every decay rate tested (0.512, 0.426 and 0.408 at λ=0.05, 0.25 and 0.50), while the mean of its per-step PR-AUC is roughly flat (0.486 → 0.502 at λ=0.50). Its F1 gain is therefore a gain in thresholded decisions, not evidence of better ranking. For the graph models PR-AUC rises in all 18 configurations at λ=0.50, from a low base.
 
 ### PCA as a Geometric Regularizer for Deep Neighborhoods
 
@@ -347,7 +356,7 @@ Stated explicitly so the project's claims aren't over-read:
 - **Broadcast bias is ruled out only at one hop.** The separability test that falsifies it uses K=1 propagation; deeper multi-layer stacks were not tested for representational smearing.
 - **The shock step is statistically thin.** Only ~24 labeled illicit nodes exist at τ=43; separability tests and Macro-F1 there are flagged low-confidence and should not be over-interpreted as a single reliable number.
 - **Limited seeds, no significance testing.** Most grid configurations ran 2–3 seeds (some single-seed); small Macro-F1 gaps (~0.01) should not be treated as reliable rankings.
-- **Decay results are exploratory.** One seed per run, and the best λ per model was chosen on the evaluation steps; see the fixed-λ table in Section 4.
+- **Decay results are exploratory.** One seed per run, and the best λ per model was chosen on the evaluation steps; see the fixed-λ table in Section 4. For XGBoost, decay raises recovery F1 but lowers pooled recovery PR-AUC.
 - **The 10 separability seeds are not independent samples.** Each redraws the matched licit nodes against the same 24 illicit nodes, so 10/10 shows stability to that draw, not ten replications.
 - **Evaluation ignores the unlabeled majority.** ~75% of nodes are `unknown` and excluded from loss/metrics, yet they participate in neighborhood features and message passing; reported performance characterizes only the labeled subgraph.
 - **Discrete-snapshot scope.** All models operate on 49 discrete snapshots. Continuous-time approaches (TGN, EvolveGCN) were considered but not implemented — see `source/reporting/results/conclusion.md` for the full future-work discussion.
